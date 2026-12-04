@@ -1,6 +1,7 @@
 // Small reusable UI pieces (Sky Arena game style): badges, panels, XP bars, count-up numbers.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FlaskConical } from 'lucide-react'
+import { FrameDraw } from './art/Motion'
 import { humanize } from '../utils/format'
 
 const TONES: Record<string, string> = {
@@ -49,6 +50,7 @@ export function Panel({ title, icon, actions, children, className = '', bodyClas
 }) {
   return (
     <section className={`panel ${className}`}>
+      <FrameDraw />
       {title && (
         <header className="panel-head">
           <div className="flex items-center gap-2">

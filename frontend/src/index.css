@@ -148,3 +148,63 @@ h1, h2 { @apply font-display font-extrabold tracking-tight; }
 @keyframes ember-rise { 0% { transform: translateY(0) translateX(0); opacity: 0 } 15% { opacity: .9 } 100% { transform: translateY(-70vh) translateX(30px); opacity: 0 } }
 .ember { animation: ember-rise 7s linear infinite; box-shadow: 0 0 6px #FF6A1F; }
 @media (prefers-reduced-motion: reduce) { .ember { animation: none !important; opacity: .4 } }
+
+/* ===================== presentation animations ===================== */
+
+/* 1. slides slide in one after another, like flipping presentation pages */
+@keyframes slide-in {
+  0%   { opacity: 0; transform: translateX(-46px); clip-path: inset(0 100% 0 0); }
+  60%  { opacity: 1; clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+.slide-in { animation: slide-in .75s cubic-bezier(.2,.8,.2,1) both; }
+
+/* page change = next slide */
+@keyframes page-flip { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: page-flip .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* 2. old-game-screen flicker + red glitch on big titles */
+@keyframes crt-flicker {
+  0%, 18%, 22%, 62%, 64%, 100% { opacity: 1; text-shadow: 3px 3px 0 #000; }
+  19%, 21% { opacity: .55; }
+  20% { opacity: .85; text-shadow: -3px 0 0 #E8301F, 3px 3px 0 #000; }
+  63% { opacity: .7; text-shadow: 4px 0 0 #E8301F, 3px 3px 0 #000; }
+}
+.flicker { animation: crt-flicker 4.2s steps(1, end) infinite; }
+
+/* typewriter cursor */
+@keyframes caret-blink { 50% { opacity: 0; } }
+.caret { display: inline-block; width: .55em; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #E8301F; animation: caret-blink .8s steps(1) infinite; }
+
+/* 3. frame lines draw themselves, then the corner dots pop in */
+.frame-draw { --d: 0s; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.frame-draw > i { position: absolute; background: #FF4A36; box-shadow: 0 0 8px rgba(232,48,31,.9); }
+.frame-draw > .t { top: -1px; left: 0; right: 0; height: 2px; transform-origin: left;   animation: fd-x .45s calc(var(--d)) ease-out both, fd-fade .5s calc(var(--d) + 1.6s) forwards; }
+.frame-draw > .r { top: 0; bottom: 0; right: -1px; width: 2px; transform-origin: top;   animation: fd-y .35s calc(var(--d) + .45s) ease-out both, fd-fade .5s calc(var(--d) + 1.6s) forwards; }
+.frame-draw > .b { bottom: -1px; left: 0; right: 0; height: 2px; transform-origin: right; animation: fd-x .45s calc(var(--d) + .8s) ease-out both, fd-fade .5s calc(var(--d) + 1.6s) forwards; }
+.frame-draw > .l { top: 0; bottom: 0; left: -1px; width: 2px; transform-origin: bottom; animation: fd-y .35s calc(var(--d) + 1.25s) ease-out both, fd-fade .5s calc(var(--d) + 1.6s) forwards; }
+.frame-draw > b { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #F7EEEB; box-shadow: 0 0 10px #fff; animation: dot-pop .45s calc(var(--d) + 1.55s) cubic-bezier(.3,1.8,.5,1) both; }
+.frame-draw > b:nth-of-type(1) { top: -3.5px; left: -3.5px; }
+.frame-draw > b:nth-of-type(2) { top: -3.5px; right: -3.5px; }
+.frame-draw > b:nth-of-type(3) { bottom: -3.5px; right: -3.5px; }
+.frame-draw > b:nth-of-type(4) { bottom: -3.5px; left: -3.5px; }
+@keyframes fd-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes fd-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes fd-fade { to { opacity: 0; } }
+@keyframes dot-pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.7); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+
+/* 5. pixel character idles */
+@keyframes sword-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(6deg); } }
+.idle-sword { animation: sword-sway 1.6s steps(4, end) infinite; }
+@keyframes wing-flap { 0%, 100% { transform: rotate(0deg) scaleY(1); } 50% { transform: rotate(-12deg) scaleY(.86); } }
+.idle-wing { animation: wing-flap .9s steps(3, end) infinite; }
+@keyframes blink { 0%, 90%, 100% { transform: scaleY(1); } 93%, 96% { transform: scaleY(.1); } }
+.idle-blink { animation: blink 3.4s steps(1, end) infinite; }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+.idle-breathe { animation: breathe 1.4s steps(2, end) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-in, .page-enter, .flicker, .caret, .idle-sword, .idle-wing, .idle-blink, .idle-breathe,
+  .frame-draw > i, .frame-draw > b { animation: none !important; }
+  .frame-draw { display: none; }
+}

@@ -4,17 +4,29 @@ import { memo } from 'react'
 
 type Palette = Record<string, string>
 
-function Sprite({ rows, palette, px = 6, extra = [], className, title }: {
-  rows: string[]; palette: Palette; px?: number; extra?: [number, number, string][]; className?: string; title?: string
+/** An animated part of a sprite: cells matching `test` move together around `origin` (sprite pixels). */
+interface Part { test: (x: number, y: number, c: string, extra: boolean) => boolean; className: string; origin: string }
+
+function Sprite({ rows, palette, px = 6, extra = [], parts = [], className, title }: {
+  rows: string[]; palette: Palette; px?: number; extra?: [number, number, string][]; parts?: Part[]; className?: string; title?: string
 }) {
   const w = Math.max(...rows.map(r => r.length), ...extra.map(([x]) => x + 1))
   const h = Math.max(rows.length, ...extra.map(([, y]) => y + 1))
-  const cells: [number, number, string][] = []
-  rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.' && palette[c]) cells.push([x, y, palette[c]]) }))
-  extra.forEach(([x, y, c]) => palette[c] && cells.push([x, y, palette[c]]))
+  // group cells: body (static) + one group per animated part
+  const groups: [number, number, string][][] = parts.map(() => [])
+  const body: [number, number, string][] = []
+  const add = (x: number, y: number, c: string, isExtra: boolean) => {
+    if (c === '.' || !palette[c]) return
+    const k = parts.findIndex(p => p.test(x, y, c, isExtra))
+    ;(k >= 0 ? groups[k] : body).push([x, y, palette[c]])
+  }
+  rows.forEach((r, y) => [...r].forEach((c, x) => add(x, y, c, false)))
+  extra.forEach(([x, y, c]) => add(x, y, c, true))
+  const draw = (cells: [number, number, string][]) => cells.map(([x, y, fill], i) => <rect key={i} x={x} y={y} width={1.02} height={1.02} fill={fill} />)
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w * px} height={h * px} shapeRendering="crispEdges" className={className} role="img" aria-label={title}>
-      {cells.map(([x, y, fill], i) => <rect key={i} x={x} y={y} width={1.02} height={1.02} fill={fill} />)}
+    <svg viewBox={`0 0 ${w} ${h}`} width={w * px} height={h * px} shapeRendering="crispEdges" className={className} role="img" aria-label={title} style={{ overflow: 'visible' }}>
+      <g className="idle-breathe">{draw(body)}</g>
+      {parts.map((p, k) => <g key={k} className={p.className} style={{ transformOrigin: p.origin }}>{draw(groups[k])}</g>)}
     </svg>
   )
 }
@@ -107,11 +119,17 @@ const GOBLIN = [
 ]
 
 export const PixelKnight = memo(({ px = 6, className }: { px?: number; className?: string }) =>
-  <Sprite rows={KNIGHT} palette={KNIGHT_PAL} extra={KNIGHT_SWORD} px={px} className={className} title="Pixel knight" />)
+  <Sprite rows={KNIGHT} palette={KNIGHT_PAL} extra={KNIGHT_SWORD} px={px} className={className} title="Pixel knight"
+    parts={[{ test: (_x, _y, _c, isExtra) => isExtra, className: 'idle-sword', origin: '15.5px 13.5px' }]} />)
 export const PixelDragon = memo(({ px = 6, className }: { px?: number; className?: string }) =>
-  <Sprite rows={DRAGON} palette={DRAGON_PAL} px={px} className={className} title="Pixel dragon" />)
+  <Sprite rows={DRAGON} palette={DRAGON_PAL} px={px} className={className} title="Pixel dragon"
+    parts={[
+      { test: (x, y) => x <= 10 && y <= 10, className: 'idle-wing', origin: '10px 9px' },
+      { test: (_x, _y, c) => c === 'e', className: 'idle-blink', origin: '15px 4.5px' },
+    ]} />)
 export const PixelGoblin = memo(({ px = 6, className }: { px?: number; className?: string }) =>
-  <Sprite rows={GOBLIN} palette={GOBLIN_PAL} px={px} className={className} title="Pixel goblin" />)
+  <Sprite rows={GOBLIN} palette={GOBLIN_PAL} px={px} className={className} title="Pixel goblin"
+    parts={[{ test: (_x, _y, c) => c === 'e', className: 'idle-blink', origin: '9px 8.5px' }]} />)
 
 /** Small red pixel squares used as corner decoration (top corners of the page). */
 export function PixelSquares({ flip = false }: { flip?: boolean }) {

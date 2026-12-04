@@ -1,7 +1,7 @@
 // App shell in the "crimson pixel presentation" style:
 //   big two-line pixel title  ->  framed screen (menu bar, page, NAME ──── 03/10 footer)
 //   ->  bottom strip (tagline left, run controls right).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Bell, OctagonX, PauseCircle, Play, PlayCircle, Settings as Gear, Square, Volume2, VolumeX, Zap } from 'lucide-react'
 import { useLive } from '../context/LiveContext'
@@ -14,6 +14,7 @@ import { CelebrationLayer } from './art/Effects'
 import SkyWorld from './art/SkyWorld'
 import VictoryBanner from './art/VictoryBanner'
 import { PixelSquares } from './art/PixelArt'
+import { FrameDraw, Typewriter } from './art/Motion'
 import { sfx } from '../utils/sfx'
 import { timeOf } from '../utils/format'
 
@@ -65,6 +66,17 @@ export default function Layout() {
   const [bellOpen, setBellOpen] = useState(false)
   const [seenId, setSeenId] = useState<number>(() => { try { return Number(localStorage.getItem('raidos-seen') ?? 0) } catch { return 0 } })
   const drillsRef = useOutside(drillsOpen, () => setDrillsOpen(false))
+  const navRef = useRef<HTMLElement>(null)
+  const [bar, setBar] = useState({ left: 0, width: 0 })
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+      if (el) setBar({ left: el.offsetLeft + 6, width: el.offsetWidth - 12 })
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [location.pathname])
   const bellRef = useOutside(bellOpen, () => setBellOpen(false))
 
   const pageIndex = Math.max(0, NAV.findIndex(n => (n.end ? location.pathname === n.to : location.pathname.startsWith(n.to))))
@@ -128,28 +140,30 @@ export default function Layout() {
       <header className="relative z-10 flex shrink-0 items-start justify-between px-6 pt-4">
         <PixelSquares />
         <Link to="/" className="flex flex-col items-center text-center">
-          <span className="font-display text-[40px] font-black uppercase leading-none tracking-[.06em] text-slate-100 [text-shadow:3px_3px_0_#000]">RaidOS</span>
-          <span className="mt-1.5 font-display text-[22px] font-extrabold lowercase leading-none tracking-wide text-[#E8301F] [text-shadow:2px_2px_0_#000]">self-healing raid automation</span>
+          <span className="flicker font-display text-[40px] font-black uppercase leading-none tracking-[.06em] text-slate-100 [text-shadow:3px_3px_0_#000]">RaidOS</span>
+          <span className="mt-1.5 font-display text-[22px] font-extrabold lowercase leading-none tracking-wide text-[#E8301F] [text-shadow:2px_2px_0_#000]"><Typewriter text="self-healing raid automation" delay={400} speed={45} /></span>
         </Link>
         <PixelSquares flip />
       </header>
 
       {/* ---------- the framed screen ---------- */}
       <div className="relative z-10 mx-6 mt-3 flex min-h-0 flex-1 flex-col border border-ink-600 bg-black/35 backdrop-blur-[1px]">
+        <FrameDraw />
         <span className="bracket -left-px -top-px border-l-2 border-t-2" /><span className="bracket -right-px -top-px border-r-2 border-t-2" />
         <span className="bracket -bottom-px -left-px border-b-2 border-l-2" /><span className="bracket -bottom-px -right-px border-b-2 border-r-2" />
 
         {/* menu bar */}
         <div className="flex shrink-0 items-center gap-1 border-b border-ink-700 px-4 py-2.5">
           <span className="mr-2 font-pixel text-[16px] leading-none text-slate-100">≡</span>
-          <nav aria-label="Main navigation" className="flex min-w-0 flex-1 items-center gap-x-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+          <nav ref={navRef} aria-label="Main navigation" className="relative flex min-w-0 flex-1 items-center gap-x-0.5 overflow-x-auto whitespace-nowrap pb-1.5 [scrollbar-width:none]">
+            {/* sliding underline: glides to the active menu item */}
+            <span aria-hidden className="absolute bottom-0 h-[2px] bg-[#E8301F] shadow-[0_0_8px_#E8301F] transition-all duration-300 ease-out" style={{ left: bar.left, width: bar.width, opacity: bar.width ? 1 : 0 }} />
             {NAV.map(({ to, label, end, live: showLive }) => (
               <NavLink key={to} to={to} end={end}
                 className={({ isActive: a }) => `relative px-2 py-0.5 font-pixel text-[11.5px] uppercase tracking-wider transition ${a ? 'text-slate-100' : 'text-slate-500 hover:text-slate-200'}`}>
-                {({ isActive: a }) => (
+                {() => (
                   <>
                     {label}
-                    {a && <span className="absolute -bottom-[9px] left-1 right-1 h-[2px] bg-[#E8301F]" />}
                     {showLive && isActive && <span className="ml-1 inline-block h-1.5 w-1.5 animate-pulse bg-[#E8301F] align-middle" />}
                   </>
                 )}

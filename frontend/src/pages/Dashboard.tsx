@@ -13,6 +13,7 @@ import { Badge, CountUp, Empty, Panel, Progress } from '../components/ui'
 import GameScreen from '../components/GameScreen'
 import { narrate } from '../components/art/Narrator'
 import { PixelDragon, PixelGoblin, PixelKnight } from '../components/art/PixelArt'
+import { FrameDraw, Typewriter } from '../components/art/Motion'
 import { compactNumber, dateTimeOf, percent, timeOf } from '../utils/format'
 
 function Castle() {
@@ -37,9 +38,11 @@ function Castle() {
 
 /** Slide frame: menu row + content + footer counter, as in each reference slide. */
 function Slide({ n, title, children, active }: { n: number; title: string; children: React.ReactNode; active: number }) {
+  const delay = (n - 1) * 0.35
   const items = ['Overview', 'Right now', 'Done today', 'Village', 'Reports']
   return (
-    <section className="relative overflow-hidden border border-ink-600 bg-black/40">
+    <section className="slide-in relative overflow-hidden border border-ink-600 bg-black/40" style={{ animationDelay: `${delay}s` }}>
+      <FrameDraw delay={delay + 0.3} />
       <div className="relative z-10 flex items-center gap-4 border-b border-ink-700/70 px-4 py-2">
         <span className="font-pixel text-[14px] text-slate-100">≡</span>
         {items.map((m, i) => <span key={m} className={`font-pixel text-[10.5px] uppercase tracking-wider ${i === active ? 'text-slate-100' : 'text-slate-600'}`}>{m}</span>)}
@@ -104,10 +107,9 @@ export default function Dashboard() {
           <div className="relative z-10 grid gap-4 p-6 md:grid-cols-[1fr_auto]">
             <div className="flex flex-col justify-end">
               <p className="font-pixel text-[11px] uppercase tracking-wider text-slate-300">Reliable gaming automation with intelligent crash recovery</p>
-              <h1 className="mt-3 font-display text-[72px] font-black leading-none tracking-tight text-slate-100 [text-shadow:4px_4px_0_#000]">RAIDOS</h1>
+              <h1 className="flicker mt-3 font-display text-[72px] font-black leading-none tracking-tight text-slate-100 [text-shadow:4px_4px_0_#000]">RAIDOS</h1>
               <p className="mt-4 max-w-xl font-pixel text-[11px] uppercase leading-relaxed text-slate-300">
-                Build your own raid workflow, watch it play live, and survive crashes, freezes and lost Wi-Fi.
-                After any failure RaidOS checks what really happened in the game, and never repeats a verified action.
+                <Typewriter delay={700} speed={14} text="Build your own raid workflow, watch it play live, and survive crashes, freezes and lost Wi-Fi. After any failure RaidOS checks what really happened in the game, and never repeats a verified action." />
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <button className="btn-primary" onClick={quickStart} disabled={isActive || !sample}><Play size={14} /> {isActive ? 'Raid in progress' : 'Start 10 raids'}</button>
@@ -131,7 +133,7 @@ export default function Dashboard() {
           <div className="relative">
             <h2 className="mb-3 inline-block font-sans text-[26px] font-bold text-slate-100">Right now</h2>
             <div className="panel p-5">
-              <p className="font-pixel text-[11px] uppercase leading-relaxed text-slate-200">{story.text}</p>
+              <p className="font-pixel text-[11px] uppercase leading-relaxed text-slate-200"><Typewriter key={story.text} text={story.text} delay={0} speed={9} keepCursor /></p>
               {ex && (
                 <div className="mt-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 text-[14px]">
@@ -151,7 +153,7 @@ export default function Dashboard() {
       <Slide n={3} title="Done today" active={2}>
         <div className="grid items-end gap-4 p-6 md:grid-cols-[1fr_auto]">
           <div>
-            <h2 className="font-display text-[34px] font-extrabold leading-snug text-slate-100 [text-shadow:3px_3px_0_#000]">Done today</h2>
+            <h2 className="font-display text-[34px] font-extrabold leading-snug text-slate-100 [text-shadow:3px_3px_0_#000]"><Typewriter text="Done today" delay={1300} speed={70} /></h2>
             <p className="mt-3 font-pixel text-[12px] uppercase leading-relaxed text-slate-200">
               {raidsToday} raids finished, {rescuesToday} problems fixed on their own,<br />and not a single action done twice
             </p>
