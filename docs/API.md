@@ -51,10 +51,10 @@ Errors return `{"detail": "..."}`: 400 for domain validation, 404 when something
 | GET | `/api/chaos/scenarios` | |
 | POST | `/api/chaos/inject` | `{chaos_type, execution_id?}`: live if id given, else replay |
 | POST | `/api/chaos/replay` | `{chaos_type}` → report |
-| POST | `/api/chaos/replay-all` | runs all 11 scenarios |
+| POST | `/api/chaos/replay-all` | runs all 14 scenarios |
 | GET | `/api/chaos/history` | |
 
-`chaos_type`: `network_disconnect, backend_restart, worker_interruption, delayed_response, unexpected_popup, low_loot, unknown_state, conflicting_journal, session_active, session_ended, session_unknown`.
+`chaos_type`: `network_disconnect, backend_restart, worker_interruption, delayed_response, unexpected_popup, low_loot, unknown_state, conflicting_journal, deploy_rejected, dry_spell, server_maintenance, session_active, session_ended, session_unknown`.
 
 ## Autopilot
 | Method | Path | Notes |
