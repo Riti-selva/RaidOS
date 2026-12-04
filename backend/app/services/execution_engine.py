@@ -384,7 +384,7 @@ def _handle_action_error(db: Session, execution: WorkflowExecution, step: Execut
     return _pause(db, execution, step, reason)
 
 
-MAX_MAINTENANCE_TRIES = 8
+MAX_MAINTENANCE_TRIES = 8  # default; the live value is settings.max_maintenance_tries
 
 
 def _wait_for_maintenance(db: Session, execution: WorkflowExecution, step: ExecutionStep,
@@ -398,9 +398,9 @@ def _wait_for_maintenance(db: Session, execution: WorkflowExecution, step: Execu
     tries = execution.context.get("maintenance_tries", 0) + 1
     step.status = StepStatus.PENDING.value
     step.error = err.message
-    if tries > MAX_MAINTENANCE_TRIES:
+    if tries > settings.max_maintenance_tries:
         db.commit()
-        return _pause(db, execution, step, f"Server still in maintenance after {MAX_MAINTENANCE_TRIES} automatic retries")
+        return _pause(db, execution, step, f"Server still in maintenance after {settings.max_maintenance_tries} automatic retries")
     backoff = min(2 ** (tries - 1), 8)
     execution.set_context(maintenance_tries=tries, maintenance_wait=backoff)
     if tries == 1:

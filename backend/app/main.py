@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api import autopilot, chaos, dashboard, executions, sessions, simulator, system, workflows
+from app.api import autopilot, chaos, companion, dashboard, executions, sessions, simulator, system, workflows
 from app.core.config import settings
 from app.core.enums import ExecutionStatus
 from app.database import db as database
@@ -34,6 +34,8 @@ log = logging.getLogger("raidos")
 async def lifespan(_app: FastAPI):
     database.init_db()
     with database.session_scope() as db:
+        from app.services.settings_store import apply_stored
+        apply_stored(db)  # user's saved options
         ensure_sample_workflow(db)
         ensure_chaos_workflow(db)
         # Crash recovery: anything that was running when the process died is
@@ -89,7 +91,7 @@ async def unhandled_error_handler(_request: Request, exc: Exception):
 
 
 for r in (workflows.router, executions.router, sessions.router, simulator.router, chaos.router, dashboard.router,
-          autopilot.router, system.router):
+          autopilot.router, system.router, companion.router):
     app.include_router(r)
 
 

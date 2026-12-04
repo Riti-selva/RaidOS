@@ -253,3 +253,38 @@ class Schedule(Base):
     last_execution_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
     last_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AppSetting(Base):
+    """User options changed in the Settings page (survive restarts)."""
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value_json: Mapped[str] = mapped_column(Text)
+
+
+class CompanionSession(Base, JsonMixin):
+    """Real Game Companion: a player plays a REAL game by hand; RaidOS keeps the journal."""
+    __tablename__ = "companion_sessions"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True, default=lambda: new_id("comp"))
+    game: Mapped[str] = mapped_column(String(80))
+    raids_planned: Mapped[int] = mapped_column(Integer, default=5)
+    battle_minutes: Mapped[int] = mapped_column(Integer, default=3)
+    status: Mapped[str] = mapped_column(String(20), default="ACTIVE")   # ACTIVE | ENDED
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class CompanionEvent(Base, JsonMixin):
+    __tablename__ = "companion_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("companion_sessions.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    data_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @property
+    def data(self) -> dict:
+        return self.loads(self.data_json, {})

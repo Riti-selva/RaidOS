@@ -28,6 +28,7 @@ import json
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.enums import Decision, ExecutionStatus, RecoveryScope, StepStatus
 from app.models import ExecutionStep, WorkflowExecution, utcnow
 from app.services import journal
@@ -60,7 +61,7 @@ def handle_safe_failure(db: Session, execution: WorkflowExecution, step: Executi
     # Reroute limit: avoid endless Plan B loops within one raid.
     counts = execution.context.get("reroutes", {})
     used = counts.get(str(execution.current_raid), 0)
-    if used >= MAX_REROUTES_PER_RAID:
+    if used >= settings.max_reroutes_per_raid:
         return pause(db, execution, step,
                      f"{reason} - Plan B already used {used} times in raid {execution.current_raid}, asking a person")
     counts[str(execution.current_raid)] = used + 1

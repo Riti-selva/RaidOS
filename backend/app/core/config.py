@@ -49,6 +49,8 @@ class Settings:
     max_recovery_attempts: int = field(default_factory=lambda: _int("RAIDOS_MAX_RECOVERY_ATTEMPTS", 3))
     max_searches_per_raid: int = field(default_factory=lambda: _int("RAIDOS_MAX_SEARCHES_PER_RAID", 15))
     max_verify_attempts: int = field(default_factory=lambda: _int("RAIDOS_MAX_VERIFY_ATTEMPTS", 3))
+    max_reroutes_per_raid: int = field(default_factory=lambda: _int("RAIDOS_MAX_REROUTES_PER_RAID", 5))
+    max_maintenance_tries: int = field(default_factory=lambda: _int("RAIDOS_MAX_MAINTENANCE_TRIES", 8))
     # Simulated resources can never go above this (resource limit).
     max_resource_spend: int = field(default_factory=lambda: _int("RAIDOS_MAX_RESOURCE_SPEND", 500000))
     # Seed for the deterministic simulator.
