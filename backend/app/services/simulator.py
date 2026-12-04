@@ -41,6 +41,7 @@ class SimulatorError(Exception):
     INVALID_STATE = "INVALID_STATE"          # wrong screen, action NOT applied
     SESSION_UNKNOWN = "SESSION_UNKNOWN"      # server cannot confirm anything
     RESPONSE_TIMEOUT = "RESPONSE_TIMEOUT"    # action WAS applied but answer lost
+    MAINTENANCE = "MAINTENANCE"              # server in maintenance, action NOT applied
 
     def __init__(self, code: str, message: str):
         super().__init__(f"{code}: {message}")
@@ -69,7 +70,8 @@ def _default_state(sim_id: str, seed: int) -> dict:
         "prev_state": None,
         "forced_low_loot": 0,
         "forced_mediocre_loot": 0,
-        "reject_next": None,          # chaos: reject the next <action> without applying it
+        "reject_next": None,
+        "maintenance_left": 0,        # chaos: refuse this many actions (server maintenance)          # chaos: reject the next <action> without applying it
         "delay_next_response": False,
         "pending_observations": 0,
         "event_seq": 0,
@@ -125,6 +127,8 @@ class Simulator:
             return SimState.SESSION_UNKNOWN.value
         if d["popup"]:
             return SimState.UNEXPECTED_POPUP.value
+        if d.get("maintenance_left", 0) > 0:
+            return SimState.SERVER_MAINTENANCE.value
         return d["state"]
 
     def _snapshot(self, d: dict) -> dict:
@@ -145,6 +149,7 @@ class Simulator:
             "battle_counter": d["battle_counter"],
             "deploy_count": d["deploy_count"],
             "response_pending": d["pending_observations"] > 0,
+            "maintenance": d.get("maintenance_left", 0) > 0,
             "forced_low_loot": d["forced_low_loot"] + d.get("forced_mediocre_loot", 0),
             "reject_next": (d.get("reject_next") or {}).get("action"),
             "delay_next_response": d["delay_next_response"],
@@ -266,6 +271,12 @@ class Simulator:
             raise SimulatorError(SimulatorError.CONNECTION_LOST, "network is down - action not sent")
         if d["unknown_session"]:
             raise SimulatorError(SimulatorError.SESSION_UNKNOWN, "server cannot confirm session")
+        if d.get("maintenance_left", 0) > 0 and action != "dismiss_popup":
+            # Server maintenance: the request is refused, NOTHING is applied.
+            d["maintenance_left"] -= 1
+            self._record(d, "maintenance_refused", None, {"action": action, "left": d["maintenance_left"]})
+            self._save(d)
+            raise SimulatorError(SimulatorError.MAINTENANCE, "server is under maintenance, try again later")
         if action == "dismiss_popup":
             return self._dismiss_popup(d, idempotency_key)
         if d["popup"]:
@@ -397,6 +408,13 @@ class Simulator:
         self._save(d)
         return self._snapshot(d)
 
+    def start_maintenance(self, refusals: int = 3) -> dict:
+        d = self._load()
+        d["maintenance_left"] = max(0, refusals)
+        self._record(d, "maintenance_started", None, {"refusals": refusals})
+        self._save(d)
+        return self._snapshot(d)
+
     def force_mediocre_loot(self, count: int = 8) -> dict:
         d = self._load()
         d["forced_mediocre_loot"] = max(0, count)
@@ -442,6 +460,7 @@ class Simulator:
             "low_loot": lambda: self.force_low_loot(2),
             "reject_deploy": lambda: self.reject_next("deploy_troops"),
             "dry_spell": lambda: self.force_mediocre_loot(8),
+            "maintenance": lambda: self.start_maintenance(3),
             "delay_response": self.delay_next_response,
             "advance_time": self.advance_time,
         }

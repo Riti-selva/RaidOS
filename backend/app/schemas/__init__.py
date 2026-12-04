@@ -121,7 +121,7 @@ class SessionStatusUpdate(BaseModel):
 class SimulatorAction(BaseModel):
     """Manual simulator controls (testing triggers)."""
     event: Literal["network_down", "network_up", "popup", "low_loot", "delay_response", "advance_time",
-                   "reject_deploy", "dry_spell"]
+                   "reject_deploy", "dry_spell", "maintenance"]
 
 
 class SimulatorReset(BaseModel):

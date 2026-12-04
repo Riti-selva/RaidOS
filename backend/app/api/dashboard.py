@@ -41,6 +41,12 @@ def stats(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/adapters")
+def adapters():
+    from app.adapters import adapters_info
+    return adapters_info()
+
+
 @router.get("/recent-executions", response_model=list[ExecutionSummary])
 def recent(limit: int = Query(8, ge=1, le=50), db: Session = Depends(get_db)):
     rows = db.scalars(select(WorkflowExecution).where(WorkflowExecution.is_chaos.is_(False))

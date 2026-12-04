@@ -35,6 +35,22 @@ def node_types():
              "retry_policy": c.retry_policy.value} for c in CONTRACTS.values()]
 
 
+@router.get("/templates")
+def templates():
+    """Ready-made workflows (shown as cards on the Workflows page)."""
+    return [{"key": k, "name": t["name"], "emoji": t["emoji"], "description": t["description"],
+             "raids": t["args"].get("raids", 10)} for k, t in workflow_engine.TEMPLATES.items()]
+
+
+@router.post("/from-template/{key}", response_model=WorkflowSaveResult, status_code=201)
+def from_template(key: str, db: Session = Depends(get_db)):
+    t = workflow_engine.TEMPLATES.get(key)
+    if t is None:
+        raise HTTPException(404, "Template not found")
+    wf = workflow_engine.create_workflow(db, t["name"], t["description"], workflow_engine.template_graph(key))
+    return {"workflow": workflow_out(wf, db), "version_number": 1, "message": f"Created '{t['name']}' from template"}
+
+
 @router.post("", response_model=WorkflowSaveResult, status_code=201)
 def create(body: WorkflowCreate, db: Session = Depends(get_db)):
     wf = workflow_engine.create_workflow(db, body.name, body.description, body.graph.model_dump())

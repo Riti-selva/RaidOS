@@ -234,3 +234,22 @@ class ChaosTest(Base, JsonMixin):
     @property
     def report(self) -> dict:
         return self.loads(self.report_json, {})
+
+
+class Schedule(Base):
+    """Autopilot: run a workflow by itself now, at a time, or every N minutes."""
+    __tablename__ = "schedules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    workflow_id: Mapped[int] = mapped_column(ForeignKey("workflows.id"))
+    mode: Mapped[str] = mapped_column(String(10), default="every")   # once | every
+    interval_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    sessions_total: Mapped[int] = mapped_column(Integer, default=3)
+    sessions_done: Mapped[int] = mapped_column(Integer, default=0)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_execution_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

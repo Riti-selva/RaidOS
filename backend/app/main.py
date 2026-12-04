@@ -4,6 +4,7 @@ RaidOS FastAPI application.
 Run from the backend/ folder:
     uvicorn app.main:app --reload --port 8000
 """
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -12,14 +13,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api import chaos, dashboard, executions, sessions, simulator, workflows
+from app.api import autopilot, chaos, dashboard, executions, sessions, simulator, workflows
 from app.core.config import settings
 from app.core.enums import ExecutionStatus
 from app.database import db as database
 from app.models import WorkflowExecution
 from app.services import execution_engine
 from app.services.chaos_engine import ensure_chaos_workflow
-from app.services.runner import runner
+from app.services.runner import autopilot_loop, runner
 from app.services.workflow_engine import ensure_sample_workflow
 from app.websocket.manager import LIVE, manager
 
@@ -42,7 +43,9 @@ async def lifespan(_app: FastAPI):
         runner.ensure_running(ex_id)
     if resumed:
         log.info("Startup recovery resumed executions: %s", resumed)
+    scheduler = asyncio.create_task(autopilot_loop())
     yield
+    scheduler.cancel()
     runner.stop_all()
 
 
@@ -69,7 +72,8 @@ async def unhandled_error_handler(_request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
-for r in (workflows.router, executions.router, sessions.router, simulator.router, chaos.router, dashboard.router):
+for r in (workflows.router, executions.router, sessions.router, simulator.router, chaos.router, dashboard.router,
+          autopilot.router):
     app.include_router(r)
 
 

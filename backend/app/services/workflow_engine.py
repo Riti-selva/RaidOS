@@ -46,26 +46,26 @@ def _edge(source, target, handle=None):
     return edge
 
 
-def sample_graph(raids: int = 10) -> dict:
+def sample_graph(raids: int = 10, threshold: int = 800000, strategy: str = "balanced", adaptive: bool = True) -> dict:
     """The 10-raid demo workflow that is available on first launch."""
     nodes = [
         _node("start", "start", "Start", 0, 160),
         _node("check_army", "check_army", "Check Army", 220, 160),
         _node("search", "search_match", "Search Match", 440, 160),
         _node("check_loot", "check_loot", "Check Loot", 660, 160),
-        _node("loot_ok", "condition", "Loot ≥ 800K?", 880, 160,
-              {"field": "loot_total", "operator": ">=", "value": 800000,
+        _node("loot_ok", "condition", f"Loot ≥ {threshold // 1000}K?", 880, 160,
+              {"field": "loot_total", "operator": ">=", "value": threshold,
                # Adaptive threshold: after 4 searches in one raid, lower the bar
                # by 5% per extra search, never below 650K.
-               "adaptive": True, "relax_after": 4, "relax_pct": 5, "floor": 650000}),
+               "adaptive": adaptive, "relax_after": 4, "relax_pct": 5, "floor": int(threshold * 0.8)}),
         _node("deploy", "execute_deployment", "Execute Deployment", 1120, 40,
-              {"strategy": "balanced", "on_failure": "fallback"}),
+              {"strategy": strategy, "on_failure": "fallback"}),
         _node("record", "record_result", "Record Result", 1360, 40),
         _node("home", "return_home", "Return Home", 1360, 260),
         _node("retrain", "retrain_army", "Retrain Army", 1120, 380),
         _node("resources", "manage_resources", "Manage Resources", 880, 420,
               {"upgrade": "gold_storage", "spend_gold": 50000, "spend_gems": 0, "on_failure": "skip"}),
-        _node("repeat", "repeat", "Repeat x10", 660, 420, {"count": raids}),
+        _node("repeat", "repeat", f"Repeat x{raids}", 660, 420, {"count": raids}),
         _node("end", "end", "End", 440, 520),
     ]
     edges = [
@@ -85,6 +85,29 @@ def sample_graph(raids: int = 10) -> dict:
         _edge("repeat", "end", "done"),
     ]
     return {"nodes": nodes, "edges": edges}
+
+
+# Ready-made workflows users can start from (Workflows page -> Templates).
+TEMPLATES = {
+    "farming_10": {"name": "10-Raid Farming Routine", "emoji": "🌾",
+                   "description": "Balanced farming: 800K loot target with an adaptive threshold, Plan B on rejected deploys.",
+                   "args": {"raids": 10}},
+    "quick_test_3": {"name": "Quick Test (3 raids)", "emoji": "⚡",
+                     "description": "A short 3-raid loop, ideal for demos and trying failure scenarios.",
+                     "args": {"raids": 3}},
+    "trophy_push_5": {"name": "Trophy Push (5 raids)", "emoji": "🏆",
+                      "description": "Attack more often: lower 500K loot target, air strategy, no adaptive threshold.",
+                      "args": {"raids": 5, "threshold": 500000, "strategy": "air", "adaptive": False}},
+    "big_loot_8": {"name": "Big Loot Hunter (8 raids)", "emoji": "💰",
+                   "description": "Only hit rich bases: 1M target, relaxes slowly during dry spells.",
+                   "args": {"raids": 8, "threshold": 1000000}},
+}
+
+
+def template_graph(key: str) -> dict:
+    if key not in TEMPLATES:
+        raise ValueError(f"unknown template '{key}'")
+    return sample_graph(**TEMPLATES[key]["args"])
 
 
 # ---------------------------------------------------------------- validation

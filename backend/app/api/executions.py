@@ -83,6 +83,12 @@ def read(execution_id: str, db: Session = Depends(get_db)):
     return execution_detail(db, _get(db, execution_id))
 
 
+@router.get("/{execution_id}/report")
+def report(execution_id: str, db: Session = Depends(get_db)):
+    from app.services import reports
+    return reports.build(db, _get(db, execution_id))
+
+
 @router.get("/{execution_id}/journal")
 def read_journal(execution_id: str, db: Session = Depends(get_db)):
     ex = _get(db, execution_id)

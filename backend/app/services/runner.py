@@ -95,3 +95,23 @@ class Runner:
 
 
 runner = Runner()
+
+
+async def autopilot_loop(period_s: float = 3.0) -> None:
+    """Background loop: start scheduled sessions when they are due."""
+    from app.services import autopilot
+    while True:
+        try:
+            with database.session_scope() as db:
+                started = autopilot.run_due(db)
+            for ex_id in started:
+                with database.session_scope() as db:
+                    journal.log(db, ex_id, "🤖 Started automatically by Autopilot", "success")
+                    db.commit()
+                runner.ensure_running(ex_id)
+                await manager.broadcast(ex_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # never let the scheduler die
+            log.exception("autopilot tick failed")
+        await asyncio.sleep(period_s)

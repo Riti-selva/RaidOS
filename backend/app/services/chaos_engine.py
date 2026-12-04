@@ -39,6 +39,7 @@ DESCRIPTIONS = {
     ChaosType.CONFLICTING_JOURNAL: "Journal claims the raid-2 deploy is VERIFIED but the simulator has no record of it.",
     ChaosType.DEPLOY_REJECTED: "The raid-2 match expires as troops are sent: the server rejects the deploy. RaidOS takes Plan B and finds another base.",
     ChaosType.DRY_SPELL: "Raid 2 only finds bases just under the 800K target. RaidOS relaxes the threshold step by step instead of searching forever.",
+    ChaosType.SERVER_MAINTENANCE: "The game server goes into maintenance right before the raid-2 deploy. RaidOS waits with back-off and resumes by itself.",
     ChaosType.SESSION_ACTIVE: "Session Continuity case 1: reconnect to the same ACTIVE battle.",
     ChaosType.SESSION_ENDED: "Session Continuity case 2: battle ENDED while offline.",
     ChaosType.SESSION_UNKNOWN: "Session Continuity case 3: session status UNKNOWN on reconnect.",
@@ -215,6 +216,14 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         notes.append("Server will reject the next deployment (match expired); nothing is applied")
         expected_decisions = {"REROUTE"}
 
+    elif ct == ChaosType.SERVER_MAINTENANCE:
+        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        snapshot_point(); mark_events()
+        sim.start_maintenance(3)
+        observed_after = journal.compact_observation(sim.peek())
+        notes.append("Server refuses the next 3 requests (maintenance); nothing is applied")
+        expected_decisions = {"WAIT"}
+
     elif ct == ChaosType.DRY_SPELL:
         _run_until(db, ex_id, _cursor_at("search", 2))
         snapshot_point(); mark_events()
@@ -305,7 +314,7 @@ def _main_decision(events: list[RecoveryEvent]) -> str:
         if e.trigger == "reconnect" and e.scope == "GAME_SESSION":
             return e.decision
     decisions = [e.decision for e in events if e.trigger != "network_disconnect"]
-    for d in ("PAUSE", "REROUTE", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
+    for d in ("PAUSE", "REROUTE", "WAIT", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
         if d in decisions:
             return d
     return "RESUME"
@@ -360,6 +369,9 @@ def inject_live(db: Session, chaos_type: str, execution: WorkflowExecution) -> d
     elif ct == ChaosType.DEPLOY_REJECTED:
         sim.reject_next("deploy_troops")
         msg = "The next deployment will be rejected (match expired). Watch RaidOS take Plan B."
+    elif ct == ChaosType.SERVER_MAINTENANCE:
+        sim.start_maintenance(3)
+        msg = "Server maintenance: the next 3 requests are refused. Watch RaidOS wait and resume by itself."
     elif ct == ChaosType.DRY_SPELL:
         sim.force_mediocre_loot(8)
         msg = "Next 8 bases are just under 800K. Watch the threshold adapt."

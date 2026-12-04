@@ -48,6 +48,7 @@ class SimState(str, Enum):
     RECONNECTING = "RECONNECTING"
     SESSION_UNKNOWN = "SESSION_UNKNOWN"
     UNEXPECTED_POPUP = "UNEXPECTED_POPUP"
+    SERVER_MAINTENANCE = "SERVER_MAINTENANCE"
 
 
 class SessionStatus(str, Enum):
@@ -80,6 +81,7 @@ class Decision(str, Enum):
     PAUSE = "PAUSE"        # uncertain / unsafe -> human must look
     COMPLETE = "COMPLETE"  # expected outcome already happened -> mark verified
     REROUTE = "REROUTE"    # proven not applied -> take the node's Plan B instead of stopping
+    WAIT = "WAIT"          # server busy (maintenance), nothing applied -> wait with backoff, retry by itself
 
 
 class RecoveryScope(str, Enum):
@@ -105,6 +107,7 @@ class ChaosType(str, Enum):
     CONFLICTING_JOURNAL = "conflicting_journal"
     DEPLOY_REJECTED = "deploy_rejected"      # Plan B: match expired, find another base
     DRY_SPELL = "dry_spell"                  # adaptive loot threshold
+    SERVER_MAINTENANCE = "server_maintenance"  # auto-wait with backoff
     # Session Continuity scenarios
     SESSION_ACTIVE = "session_active"
     SESSION_ENDED = "session_ended"

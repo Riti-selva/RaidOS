@@ -154,6 +154,13 @@ def run_step(db: Session, execution_id: str) -> str:
     if execution.status != ExecutionStatus.RUNNING.value:
         return "idle"
 
+    # Server maintenance back-off: sit out the planned number of ticks first.
+    wait = execution.context.get("maintenance_wait", 0)
+    if wait > 0:
+        execution.set_context(maintenance_wait=wait - 1)
+        db.commit()
+        return "waiting_maintenance"
+
     sim = Simulator(execution.sim_id)
     graph = journal.get_graph(db, execution)
     session = journal.get_session(db, execution.id)
@@ -265,6 +272,11 @@ def run_step(db: Session, execution_id: str) -> str:
         # The simulator applied the action, but we die before writing COMPLETED.
         raise SimulatedCrash(f"backend died after sending {contract.action}")
 
+    if execution.context.get("maintenance_tries"):
+        tries = execution.context["maintenance_tries"]
+        execution.set_context(maintenance_tries=0, maintenance_wait=0)
+        journal.log(db, execution.id, f"Server is back: '{contract.action}' accepted after {tries} automatic retries", "success")
+
     step.status = StepStatus.COMPLETED.value
     step.completed_at = utcnow()
     step.response_json = json.dumps(response["event"], default=str)
@@ -356,6 +368,8 @@ def _handle_action_error(db: Session, execution: WorkflowExecution, step: Execut
         step.status = StepStatus.PENDING.value
         db.commit()
         return "blocked_by_popup"
+    if err.code == SimulatorError.MAINTENANCE:
+        return _wait_for_maintenance(db, execution, step, err)
     if err.code == SimulatorError.SESSION_UNKNOWN:
         step.status = StepStatus.UNKNOWN.value
         db.commit()
@@ -368,6 +382,39 @@ def _handle_action_error(db: Session, execution: WorkflowExecution, step: Execut
     if node is not None and graph is not None:
         return handle_safe_failure(db, execution, step, node, graph, reason, _pause)
     return _pause(db, execution, step, reason)
+
+
+MAX_MAINTENANCE_TRIES = 8
+
+
+def _wait_for_maintenance(db: Session, execution: WorkflowExecution, step: ExecutionStep,
+                          err: SimulatorError) -> str:
+    """
+    Automation for server maintenance. The server refused the request, so it was
+    provably NOT applied. Instead of pausing, put the step back to PENDING and
+    retry automatically with exponential back-off (1, 2, 4, 8 ticks...). After
+    MAX_MAINTENANCE_TRIES the workflow pauses and asks a person.
+    """
+    tries = execution.context.get("maintenance_tries", 0) + 1
+    step.status = StepStatus.PENDING.value
+    step.error = err.message
+    if tries > MAX_MAINTENANCE_TRIES:
+        db.commit()
+        return _pause(db, execution, step, f"Server still in maintenance after {MAX_MAINTENANCE_TRIES} automatic retries")
+    backoff = min(2 ** (tries - 1), 8)
+    execution.set_context(maintenance_tries=tries, maintenance_wait=backoff)
+    if tries == 1:
+        journal.add_recovery_event(
+            db, execution, scope=RecoveryScope.GAME_SESSION.value, trigger="server_maintenance",
+            decision="WAIT",
+            reason=(f"Server maintenance refused '{step.action}'. Nothing was applied, so RaidOS waits and "
+                    "retries by itself with growing pauses (1, 2, 4, 8 ticks) instead of stopping."),
+            journal_state={"step": journal.step_summary(step), "raid": execution.current_raid},
+            observed_state={"display_state": "SERVER_MAINTENANCE", "maintenance": True},
+        )
+    journal.log(db, execution.id, f"⏳ Maintenance: retry #{tries} for {step.node_key} in {backoff} tick(s)", "warn")
+    db.commit()
+    return "waiting_maintenance"
 
 
 def run_until_idle(db: Session, execution_id: str, max_steps: int = 2000) -> str:
