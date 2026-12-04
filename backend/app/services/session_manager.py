@@ -69,7 +69,10 @@ def reconnect(db: Session, execution: WorkflowExecution, restore_network: bool =
     sim = Simulator(execution.sim_id)
     session = journal.get_session(db, execution.id)
     if restore_network:
-        sim.set_network(True)
+        try:
+            sim.set_network(True)
+        except SimulatorError:
+            pass  # game server itself unreachable: the observe() below decides
 
     if session:
         session.connection_status = ConnectionStatus.RECONNECTING.value

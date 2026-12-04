@@ -39,6 +39,8 @@ class Settings:
             "RAIDOS_SIMULATOR_DATABASE_URL", f"sqlite:///{(BACKEND_DIR / 'simulator.db').as_posix()}"
         )
     )
+    # Real network mode: URL of the separate game-server process (empty = in-process simulator).
+    game_server_url: str = field(default_factory=lambda: os.getenv("RAIDOS_GAME_SERVER_URL", "").rstrip("/"))
     # Delay between two workflow steps in the live runner (milliseconds).
     # Slow enough that a human can watch and inject failures during a demo.
     step_delay_ms: int = field(default_factory=lambda: _int("RAIDOS_STEP_DELAY_MS", 700))

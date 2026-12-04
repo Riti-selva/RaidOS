@@ -83,8 +83,8 @@ def _default_state(sim_id: str, seed: int) -> dict:
     }
 
 
-class Simulator:
-    """Load / mutate / save one simulator instance identified by `sim_id`."""
+class LocalSimulator:
+    """Load / mutate / save one simulator instance identified by `sim_id` (in-process)."""
 
     def __init__(self, sim_id: str = "main", seed: int | None = None):
         self.sim_id = sim_id
@@ -467,3 +467,16 @@ class Simulator:
         if event not in handlers:
             raise ValueError(f"unknown simulator event '{event}'")
         return handlers[event]()
+
+
+def Simulator(sim_id: str = "main", seed: int | None = None):  # noqa: N802 - keeps old call sites working
+    """
+    Factory for "the game". The live village ("main") is served by a separate
+    game-server process over a real network connection when
+    RAIDOS_GAME_SERVER_URL is set; otherwise (and always for private chaos
+    replays) the in-process simulator is used.
+    """
+    if sim_id == "main" and settings.game_server_url:
+        from app.services.remote_game import RemoteSimulator
+        return RemoteSimulator(sim_id, settings.game_server_url)
+    return LocalSimulator(sim_id, seed)

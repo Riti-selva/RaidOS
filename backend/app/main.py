@@ -13,14 +13,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from app.api import autopilot, chaos, dashboard, executions, sessions, simulator, workflows
+from app.api import autopilot, chaos, dashboard, executions, sessions, simulator, system, workflows
 from app.core.config import settings
 from app.core.enums import ExecutionStatus
 from app.database import db as database
 from app.models import WorkflowExecution
 from app.services import execution_engine
 from app.services.chaos_engine import ensure_chaos_workflow
-from app.services.runner import autopilot_loop, runner
+from app.services import failsafe
+from app.services.runner import autopilot_loop, runner, watchdog_loop
+from app.services.simulator import SimulatorError
 from app.services.workflow_engine import ensure_sample_workflow
 from app.websocket.manager import LIVE, manager
 
@@ -43,9 +45,17 @@ async def lifespan(_app: FastAPI):
         runner.ensure_running(ex_id)
     if resumed:
         log.info("Startup recovery resumed executions: %s", resumed)
+    # Failsafe: check the journal file and take a fresh backup before anything runs.
+    failsafe.integrity_check()
+    try:
+        failsafe.make_backup("startup")
+    except Exception:
+        log.exception("startup backup failed")
     scheduler = asyncio.create_task(autopilot_loop())
+    watchdog = asyncio.create_task(watchdog_loop())
     yield
     scheduler.cancel()
+    watchdog.cancel()
     runner.stop_all()
 
 
@@ -66,6 +76,12 @@ async def value_error_handler(_request: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
+@app.exception_handler(SimulatorError)
+async def game_unreachable_handler(_request: Request, exc: SimulatorError):
+    # The game (local or a separate server) refused or could not be reached.
+    return JSONResponse(status_code=503, content={"detail": f"Game server: {exc.message}", "code": exc.code})
+
+
 @app.exception_handler(Exception)
 async def unhandled_error_handler(_request: Request, exc: Exception):
     log.exception("Unhandled error")
@@ -73,7 +89,7 @@ async def unhandled_error_handler(_request: Request, exc: Exception):
 
 
 for r in (workflows.router, executions.router, sessions.router, simulator.router, chaos.router, dashboard.router,
-          autopilot.router):
+          autopilot.router, system.router):
     app.include_router(r)
 
 

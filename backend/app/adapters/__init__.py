@@ -23,7 +23,7 @@ simulator adapter only.
 """
 from typing import Protocol
 
-from app.services.simulator import Simulator
+from app.services.simulator import LocalSimulator
 
 
 class GameAdapter(Protocol):
@@ -35,14 +35,19 @@ class GameAdapter(Protocol):
     def advance_time(self) -> dict: ...
 
 
-class SimulatorAdapter(Simulator):
+class SimulatorAdapter(LocalSimulator):
     """The only adapter in the prototype: our deterministic mock game server."""
 
 
 def adapters_info() -> list[dict]:
+    from app.core.config import settings
+    remote = bool(settings.game_server_url)
     return [
-        {"key": "simulator", "name": "Mock raid simulator", "status": "active",
-         "detail": "Deterministic, seeded game server with its own database. Used for every run."},
+        {"key": "simulator", "name": "In-process simulator", "status": "standby" if remote else "active",
+         "detail": "Deterministic, seeded game server inside the backend. Always used for Scenario Lab replays."},
+        {"key": "network", "name": "Real network game server", "status": "active" if remote else "available",
+         "detail": (f"Live village served by a separate process at {settings.game_server_url}. Real disconnects, real crashes."
+                    if remote else "Start the game server as its own program to get real network failures (see README).")},
         {"key": "vision", "name": "Vision adapter (OpenCV + OCR)", "status": "planned",
          "detail": "Reads an emulator screen for a game you are allowed to automate. Same five calls, no engine changes."},
     ]
