@@ -70,6 +70,8 @@ class Runner:
                 except engine.FencedOut as out:
                     # A newer worker owns this run now: step aside without touching the game.
                     failsafe.state.note("worker", f"{worker_id} fenced out ({out}); it stopped safely", "warn")
+                    from app.services import audit
+                    audit.record("system", "worker_fenced_out", execution_id, worker=worker_id, reason=str(out))
                     return
                 except engine.SimulatedCrash as crash:
                     crashed = crash
@@ -189,6 +191,8 @@ async def watchdog_loop(period_s: float = 3.0) -> None:
                     failsafe.state.watchdog_restarts += 1
                     failsafe.state.last_watchdog_action = f"{ex_id}: {why}"
                     failsafe.state.note("watchdog", f"{why} for {ex_id} -> restarted the worker (reconciled first)", "warn")
+                    from app.services import audit
+                    audit.record("system", "watchdog_restart", ex_id, reason=why)
                     with database.session_scope() as db:
                         ex = db.get(WorkflowExecution, ex_id)
                         journal.log(db, ex_id, f"🐶 Watchdog: {why}. Starting a fresh worker.", "warn")
@@ -219,6 +223,8 @@ async def autopilot_loop(period_s: float = 3.0) -> None:
                 with database.session_scope() as db:
                     journal.log(db, ex_id, "🤖 Started automatically by Autopilot", "success")
                     db.commit()
+                from app.services import audit
+                audit.record("autopilot", "session_started", ex_id)
                 runner.ensure_running(ex_id)
                 await manager.broadcast(ex_id)
         except asyncio.CancelledError:

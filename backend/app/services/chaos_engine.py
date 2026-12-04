@@ -49,14 +49,14 @@ DESCRIPTIONS = {
 
 
 # ---------------------------------------------------------------- helpers
-def ensure_chaos_workflow(db: Session) -> Workflow:
-    wf = db.scalar(select(Workflow).where(Workflow.name == CHAOS_WORKFLOW_NAME))
+def ensure_chaos_workflow(db: Session, raids: int = 3) -> Workflow:
+    name = CHAOS_WORKFLOW_NAME if raids == 3 else f"Chaos Test Routine ({raids} raids)"
+    wf = db.scalar(select(Workflow).where(Workflow.name == name))
     if wf:
         from app.services.workflow_engine import upgrade_if_needed
-        upgrade_if_needed(db, wf, 3)
+        upgrade_if_needed(db, wf, raids)
         return wf
-    return create_workflow(db, CHAOS_WORKFLOW_NAME,
-                           "Short deterministic workflow used by the Chaos Replay Lab.", sample_graph(3))
+    return create_workflow(db, name, "Short deterministic workflow used by the Chaos Replay Lab.", sample_graph(raids))
 
 
 def _run_until(db: Session, ex_id: str, predicate, max_steps: int = 600) -> None:
@@ -95,12 +95,31 @@ def _duplicates(sim: Simulator) -> list[str]:
 
 
 # ---------------------------------------------------------------- replay
-def replay(db: Session, chaos_type: str) -> ChaosTest:
+DEFAULT_INTENSITY = {ChaosType.LOW_LOOT: 3, ChaosType.SERVER_MAINTENANCE: 3, ChaosType.DRY_SPELL: 8}
+
+
+def replay(db: Session, chaos_type: str, *, raids: int = 3, at_raid: int = 2, seed: int = CHAOS_SEED,
+           intensity: int | None = None, restart_failures: int = 0) -> ChaosTest:
+    """
+    Deterministic chaos experiment. Configurable: how many raids the workflow
+    has, in which raid the failure strikes, the simulator seed, the failure
+    intensity (low-loot bases, maintenance refusals, dry-spell bases) and how
+    many controlled game-app restarts fail. Defaults = the built-in scenarios.
+    """
+    from app.core.config import settings
     ct = ChaosType(chaos_type)
-    wf = ensure_chaos_workflow(db)
+    if not 1 <= raids <= 10:
+        raise ValueError("raids must be between 1 and 10")
+    if not 1 <= at_raid <= raids:
+        raise ValueError(f"the failure must strike in a raid between 1 and {raids}")
+    level = intensity if intensity is not None else DEFAULT_INTENSITY.get(ct, 1)
+    if not 0 <= level <= 30 or not 0 <= restart_failures <= 10:
+        raise ValueError("intensity must be 0-30 and restart failures 0-10")
+    config = {"raids": raids, "at_raid": at_raid, "seed": seed, "intensity": level, "restart_failures": restart_failures}
+    wf = ensure_chaos_workflow(db, raids)
     sim_id = f"chaos-{uuid.uuid4().hex[:8]}"
-    sim = Simulator(sim_id, seed=CHAOS_SEED)
-    sim.reset(seed=CHAOS_SEED)
+    sim = Simulator(sim_id, seed=seed)
+    sim.reset(seed=seed)
     ex = engine.start_execution(db, wf.id, sim_id=sim_id, is_chaos=True)
     ex_id = ex.id
 
@@ -129,7 +148,7 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
     if ct in (ChaosType.NETWORK_DISCONNECT, ChaosType.SESSION_ACTIVE, ChaosType.SESSION_ENDED,
               ChaosType.SESSION_UNKNOWN, ChaosType.UNKNOWN_STATE):
         # Wait until the raid-2 battle is running (deploy verified + one tick).
-        _run_until(db, ex_id, _at_node("record_result", 2))
+        _run_until(db, ex_id, _at_node("record_result", at_raid))
         engine.run_step(db, ex_id)  # battle progresses a bit
         snapshot_point(); mark_events()
         sim.set_network(False)
@@ -169,7 +188,7 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
                 notes.append("Operator manually confirmed the battle is ACTIVE -> resumed")
 
     elif ct in (ChaosType.BACKEND_RESTART, ChaosType.WORKER_INTERRUPTION):
-        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        _run_until(db, ex_id, _cursor_at("deploy", at_raid))
         snapshot_point(); mark_events()
         ex = db.get(WorkflowExecution, ex_id)
         fault = "crash_after_action" if ct == ChaosType.BACKEND_RESTART else "crash_before_action"
@@ -187,7 +206,7 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         expected_decisions = {"COMPLETE"} if ct == ChaosType.BACKEND_RESTART else {"RETRY"}
 
     elif ct == ChaosType.DELAYED_RESPONSE:
-        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        _run_until(db, ex_id, _cursor_at("deploy", at_raid))
         snapshot_point(); mark_events()
         sim.delay_next_response()
         engine.run_step(db, ex_id)  # deploy applied, response lost -> UNKNOWN
@@ -197,21 +216,21 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         expected_decisions = {"VERIFY", "COMPLETE"}
 
     elif ct == ChaosType.UNEXPECTED_POPUP:
-        _run_until(db, ex_id, _cursor_at("search", 2))
+        _run_until(db, ex_id, _cursor_at("search", at_raid))
         snapshot_point(); mark_events()
         sim.inject_popup("Limited offer! 80% off gem pack")
         observed_after = journal.compact_observation(sim.peek())
         expected_decisions = {"RESUME"}
 
     elif ct == ChaosType.LOW_LOOT:
-        _run_until(db, ex_id, _cursor_at("search", 2))
+        _run_until(db, ex_id, _cursor_at("search", at_raid))
         snapshot_point(); mark_events()
-        sim.force_low_loot(3)
+        sim.force_low_loot(level)
         observed_after = journal.compact_observation(sim.peek())
-        notes.append("Next 3 bases forced below the 800K threshold")
+        notes.append(f"Next {level} bases forced below the 800K threshold")
 
     elif ct == ChaosType.DEPLOY_REJECTED:
-        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        _run_until(db, ex_id, _cursor_at("deploy", at_raid))
         snapshot_point(); mark_events()
         sim.reject_next("deploy_troops")
         observed_after = journal.compact_observation(sim.peek())
@@ -219,38 +238,44 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         expected_decisions = {"REROUTE"}
 
     elif ct == ChaosType.GAME_CRASH:
-        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        _run_until(db, ex_id, _cursor_at("deploy", at_raid))
         snapshot_point(); mark_events()
+        if restart_failures:
+            sim.fail_next_restarts(restart_failures)
         sim.crash_app(after_next_action=True)
         notes.append("Game app will crash right after applying the next action (deploy)")
         observed_after = journal.compact_observation(sim.peek())
         expected_decisions = {"RESTART"}
 
     elif ct == ChaosType.GAME_FREEZE:
-        _run_until(db, ex_id, _at_node("record_result", 2))
+        _run_until(db, ex_id, _at_node("record_result", at_raid))
         snapshot_point(); mark_events()
+        if restart_failures:
+            sim.fail_next_restarts(restart_failures)
         sim.freeze_app()
         notes.append("Game app frozen mid-battle")
         observed_after = journal.compact_observation(sim.peek())
         expected_decisions = {"RESTART"}
 
     elif ct == ChaosType.SERVER_MAINTENANCE:
-        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        _run_until(db, ex_id, _cursor_at("deploy", at_raid))
         snapshot_point(); mark_events()
-        sim.start_maintenance(3)
+        sim.start_maintenance(level)
         observed_after = journal.compact_observation(sim.peek())
-        notes.append("Server refuses the next 3 requests (maintenance); nothing is applied")
+        notes.append(f"Server refuses the next {level} requests (maintenance); nothing is applied")
         expected_decisions = {"WAIT"}
+        if level > settings.max_maintenance_tries:
+            expected = "PAUSED"
 
     elif ct == ChaosType.DRY_SPELL:
-        _run_until(db, ex_id, _cursor_at("search", 2))
+        _run_until(db, ex_id, _cursor_at("search", at_raid))
         snapshot_point(); mark_events()
-        sim.force_mediocre_loot(8)
+        sim.force_mediocre_loot(level)
         observed_after = journal.compact_observation(sim.peek())
-        notes.append("Next 8 bases have 690K-780K loot (just under the 800K target)")
+        notes.append(f"Next {level} bases have 690K-780K loot (just under the 800K target)")
 
     elif ct == ChaosType.CONFLICTING_JOURNAL:
-        _run_until(db, ex_id, _at_node("execute_deployment", 2, StepStatus.VERIFIED.value))
+        _run_until(db, ex_id, _at_node("execute_deployment", at_raid, StepStatus.VERIFIED.value))
         snapshot_point(); mark_events()
         step = journal.latest_step(db, ex_id)
         # Corrupt the journal: the key now points at an action the simulator never saw.
@@ -273,6 +298,9 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
     dups = _duplicates(sim)
     decisions = [e.decision for e in events]
 
+    if ct in (ChaosType.GAME_CRASH, ChaosType.GAME_FREEZE) and restart_failures >= settings.max_app_restarts:
+        expected = "PAUSED"          # the app never comes back: RaidOS must ask a person
+        notes.append(f"{restart_failures} restarts fail on purpose (limit {settings.max_app_restarts}): expect a manual pause")
     checks = {
         "no_duplicate_actions": not dups,
         "final_status_ok": ex.status == expected,
@@ -317,6 +345,7 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         "expected_final_status": expected,
         "checks": checks,
         "notes": notes,
+        "config": config,
     }
     passed = all(checks.values())
     test = ChaosTest(chaos_type=ct.value, mode="replay", execution_id=ex_id, passed=passed,

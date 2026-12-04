@@ -59,6 +59,8 @@ def recover_game_app(db: Session, execution: WorkflowExecution, why: str) -> str
         observed_state={"display_state": "GAME_FROZEN" if "froz" in why else "GAME_CRASHED"},
     )
     db.commit()
+    from app.services import audit
+    audit.record("system", "game_app_restart", execution.id, attempt=tries, reason=why)
     try:
         snap = sim.restart_app()
     except SimulatorError as err:

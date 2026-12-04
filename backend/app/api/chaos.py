@@ -1,4 +1,5 @@
 """Chaos Replay Lab endpoints."""
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -44,6 +45,22 @@ async def inject(body: ChaosInject, db: Session = Depends(get_db)):
 @router.post("/replay")
 def replay(body: ChaosReplay, db: Session = Depends(get_db)):
     return chaos_out(chaos_engine.replay(db, body.chaos_type.value))
+
+
+class ChaosCustom(BaseModel):
+    chaos_type: ChaosType
+    raids: int = Field(default=3, ge=1, le=10)
+    at_raid: int = Field(default=2, ge=1, le=10)
+    seed: int = Field(default=7, ge=0, le=1_000_000)
+    intensity: int | None = Field(default=None, ge=0, le=30)
+    restart_failures: int = Field(default=0, ge=0, le=10)
+
+
+@router.post("/custom")
+def custom(body: ChaosCustom, db: Session = Depends(get_db)):
+    """Configurable chaos experiment: choose the failure, when it strikes and how hard."""
+    return chaos_out(chaos_engine.replay(db, body.chaos_type.value, raids=body.raids, at_raid=body.at_raid,
+                                         seed=body.seed, intensity=body.intensity, restart_failures=body.restart_failures))
 
 
 @router.post("/replay-all")

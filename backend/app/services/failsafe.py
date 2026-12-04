@@ -111,6 +111,8 @@ def guard_database() -> None:
             state.safe_mode = False
             state.db_probe_failures = 0
             state.safe_mode_since = None
+            from app.services import audit
+            audit.record("system", "safe_mode_ended", None, down_seconds=round(down_for, 1))
             raise _Recovered(down_for)
         return
     state.db_probe_failures += 1

@@ -18,6 +18,24 @@ from app.services import journal
 from app.services.workflow_engine import evaluate_condition, find_node, next_node_key, node_config
 
 
+def _checkpoint(db: Session, execution: WorkflowExecution, step: ExecutionStep, snapshot: dict | None) -> None:
+    """Persistent checkpoint, written in the same transaction as the verified step."""
+    from app.models import Checkpoint
+    results = execution.context.get("raid_results", [])
+    db.add(Checkpoint(
+        execution_id=execution.id, raid_number=execution.current_raid, step_seq=step.seq,
+        raids_completed=execution.raids_completed,
+        data_json=json.dumps({
+            "version": execution.version_number,
+            "last_result": execution.context.get("last_result"),
+            "loot_total": {k: sum((r.get("loot_gained") or {}).get(k, 0) for r in results) for k in ("gold", "elixir", "dark_elixir")},
+            "resources": (snapshot or {}).get("resources"),
+            "overrides": execution.context.get("overrides", {}),
+        }, default=str),
+    ))
+    journal.log(db, execution.id, f"💾 Checkpoint saved after raid {execution.current_raid} (step #{step.seq})", "success")
+
+
 def finalize_verified_step(
     db: Session,
     execution: WorkflowExecution,
@@ -82,6 +100,7 @@ def finalize_verified_step(
         if session:
             session.session_status = SessionStatus.NONE.value
     elif t == "repeat":
+        _checkpoint(db, execution, step, snapshot)   # raid finished and verified -> save point
         if execution.current_raid < execution.total_raids:
             execution.current_raid += 1
             execution.search_count = 0

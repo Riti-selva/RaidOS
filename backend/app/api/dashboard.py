@@ -47,6 +47,25 @@ def analytics(db: Session = Depends(get_db)):
     return an.build(db)
 
 
+@router.get("/audit")
+def audit_log(limit: int = Query(200, ge=1, le=1000), actor: str | None = None, db: Session = Depends(get_db)):
+    """Audit trail: operator actions and automatic safety actions, newest first."""
+    from app.models import AuditLog
+    q = select(AuditLog).order_by(AuditLog.id.desc()).limit(limit)
+    if actor:
+        q = q.where(AuditLog.actor == actor)
+    return [{"id": a.id, "actor": a.actor, "action": a.action, "target": a.target, "outcome": a.outcome,
+             "detail": a.detail, "created_at": a.created_at.isoformat() + "Z"} for a in db.scalars(q).all()]
+
+
+@router.get("/checkpoints/{execution_id}")
+def checkpoints(execution_id: str, db: Session = Depends(get_db)):
+    from app.models import Checkpoint
+    rows = db.scalars(select(Checkpoint).where(Checkpoint.execution_id == execution_id).order_by(Checkpoint.id)).all()
+    return [{"id": c.id, "raid": c.raid_number, "step_seq": c.step_seq, "raids_completed": c.raids_completed,
+             "data": c.data, "created_at": c.created_at.isoformat() + "Z"} for c in rows]
+
+
 @router.get("/adapters")
 def adapters():
     from app.adapters import adapters_info

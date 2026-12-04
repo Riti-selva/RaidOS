@@ -41,6 +41,8 @@ async def lifespan(_app: FastAPI):
         # Crash recovery: anything that was running when the process died is
         # reconciled against the simulator before it is allowed to continue.
         resumed = execution_engine.startup_recovery(db)
+        from app.services import audit
+        audit.record("system", "startup_recovery", None, resumed=list(resumed))
         waiting = db.scalars(select(WorkflowExecution.id).where(
             WorkflowExecution.status == ExecutionStatus.WAITING_RECONNECT.value)).all()
     for ex_id in list(resumed) + list(waiting):
@@ -70,6 +72,31 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"],
 )
+
+
+# ---- audit trail: every state-changing API call is recorded ----------------
+_ID_LIKE = __import__("re").compile(r"^(exec|sess|comp|step|chaos)-[0-9a-f]+$|^\d+$")
+_VERBS = {"POST": "create", "PUT": "update", "PATCH": "update", "DELETE": "delete"}
+
+
+@app.middleware("http")
+async def audit_middleware(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if request.method in _VERBS and path.startswith("/api/"):
+        parts = [p for p in path[5:].split("/") if p]
+        params = {str(v) for v in (request.scope.get("path_params") or {}).values()}   # set by the matched route
+        is_id = (lambda p: p in params) if params else (lambda p: bool(_ID_LIKE.match(p)))
+        ids = [p for p in parts if is_id(p)]
+        words = [p for p in parts if not is_id(p)]
+        action = ".".join(words) if (len(words) > 1 and words[-1] not in ("sessions", "schedules")) else ".".join(words + [_VERBS[request.method]])
+        if request.method == "DELETE":
+            action = ".".join(words + ["delete"])
+        from app.services import audit
+        audit.record("operator", action, ids[0] if ids else None,
+                     "ok" if response.status_code < 400 else "rejected",
+                     status=response.status_code, query=str(request.url.query) or None)
+    return response
 
 
 @app.exception_handler(ValueError)

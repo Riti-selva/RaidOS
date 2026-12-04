@@ -292,3 +292,42 @@ class CompanionEvent(Base, JsonMixin):
     @property
     def data(self) -> dict:
         return self.loads(self.data_json, {})
+
+
+class Checkpoint(Base, JsonMixin):
+    """
+    Persistent checkpoint: a verified save point written at the end of every
+    raid, in the SAME transaction as the step that finished it. After a crash
+    the journal must never be behind its newest checkpoint; if it is, the
+    journal is inconsistent and RaidOS pauses instead of guessing.
+    """
+    __tablename__ = "checkpoints"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    execution_id: Mapped[str] = mapped_column(ForeignKey("workflow_executions.id"), index=True)
+    raid_number: Mapped[int] = mapped_column(Integer)
+    step_seq: Mapped[int] = mapped_column(Integer)
+    raids_completed: Mapped[int] = mapped_column(Integer)
+    data_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @property
+    def data(self) -> dict:
+        return self.loads(self.data_json, {})
+
+
+class AuditLog(Base, JsonMixin):
+    """Who did what, when: every operator action and every automatic safety action."""
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    actor: Mapped[str] = mapped_column(String(20))        # operator | system | autopilot
+    action: Mapped[str] = mapped_column(String(80))
+    target: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(20), default="ok")
+    detail_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+    @property
+    def detail(self) -> dict:
+        return self.loads(self.detail_json, {})

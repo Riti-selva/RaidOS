@@ -160,6 +160,29 @@ def confirm_pending(db: Session, execution: WorkflowExecution) -> dict:
     return resume(db, execution)
 
 
+def _journal_matches_checkpoint(db: Session, ex: WorkflowExecution) -> bool:
+    """
+    The journal must never be behind its newest checkpoint. If it is (damaged or
+    restored-from-old-backup journal), do not guess: pause and ask a person.
+    """
+    from sqlalchemy import select as _select
+    from app.models import Checkpoint
+    cp = db.scalar(_select(Checkpoint).where(Checkpoint.execution_id == ex.id).order_by(Checkpoint.id.desc()))
+    last = journal.latest_step(db, ex.id)
+    if cp is None or (ex.raids_completed >= cp.raids_completed and last is not None and last.seq >= cp.step_seq):
+        return True
+    ex.status = ExecutionStatus.PAUSED.value
+    ex.manual_verification_required = True
+    ex.pause_reason = (f"Journal is behind its checkpoint (checkpoint after raid {cp.raid_number}, step #{cp.step_seq}). "
+                       "Not continuing automatically - please verify the game state.")
+    journal.add_recovery_event(db, ex, scope=RecoveryScope.WORKFLOW.value, trigger="checkpoint_mismatch",
+                               decision="PAUSE", reason=ex.pause_reason,
+                               journal_state={"step": journal.step_summary(last), "raids_completed": ex.raids_completed},
+                               observed_state={"checkpoint_raid": cp.raid_number, "checkpoint_step": cp.step_seq})
+    db.commit()
+    return False
+
+
 def startup_recovery(db: Session) -> list[str]:
     """
     Called when the backend (re)starts. Every execution that was RUNNING or
@@ -170,6 +193,8 @@ def startup_recovery(db: Session) -> list[str]:
         [ExecutionStatus.RUNNING.value, ExecutionStatus.RECOVERING.value]))).all()
     resumed = []
     for ex in rows:
+        if not _journal_matches_checkpoint(db, ex):
+            continue
         ex.status = ExecutionStatus.RECOVERING.value
         journal.log(db, ex.id, "Backend restarted - reconciling journal with simulator", "warn")
         db.commit()
