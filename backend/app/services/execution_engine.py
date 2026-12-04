@@ -1,0 +1,376 @@
+"""
+Execution Engine - runs a workflow one proof-carrying step at a time.
+
+`run_step()` does exactly ONE unit of work and returns. The live runner
+(app/services/runner.py) calls it in a loop with a small delay; tests call it
+directly. All progress is stored in SQLite, never only in memory.
+
+Lifecycle of a step that talks to the simulator
+-----------------------------------------------
+  PENDING  -> created in the journal (committed)
+  STARTED  -> intent persisted BEFORE the action is sent (write-ahead)
+  (send action with the step's idempotency key)
+  COMPLETED-> simulator answered (committed)
+  VERIFIED -> expected outcome proven by observation + evidence (committed,
+              together with the cursor move, in one transaction)
+
+If anything goes wrong while a step is STARTED / COMPLETED / UNKNOWN, the
+engine never re-sends it directly. It always asks the reconciliation engine.
+"""
+from __future__ import annotations
+
+import json
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.enums import (ConnectionStatus, ExecutionStatus, RecoveryScope, RecoveryStatus,
+                            SessionStatus, SimState, StepStatus)
+from app.models import ExecutionStep, RaidSession, Workflow, WorkflowExecution, WorkflowVersion, utcnow
+from app.services import journal, safety_manager
+from app.services.proof_engine import get_contract, precondition_met, verify
+from app.services.reconciliation_engine import OBSERVE_ONLY, reconcile
+from app.services.session_manager import handle_disconnect, reconnect
+from app.services.simulator import Simulator, SimulatorError
+from app.services.step_effects import finalize_verified_step
+from app.services.workflow_engine import find_node, node_config, node_type_of, start_node, total_raids
+
+IN_FLIGHT = {StepStatus.STARTED.value, StepStatus.COMPLETED.value, StepStatus.UNKNOWN.value}
+
+
+class SimulatedCrash(Exception):
+    """Raised by chaos fault injection to imitate the backend process dying."""
+
+
+# ---------------------------------------------------------------- start / control
+def start_execution(db: Session, workflow_id: int, sim_id: str = "main", is_chaos: bool = False,
+                    version_id: int | None = None) -> WorkflowExecution:
+    wf = db.get(Workflow, workflow_id)
+    if wf is None:
+        raise ValueError("Workflow not found")
+    # WORKFLOW FIXATE: pin the execution to the current immutable version.
+    version = db.get(WorkflowVersion, version_id or wf.current_version_id)
+    graph = version.graph
+    raids = total_raids(graph)
+    if raids > settings.max_raids:
+        raise ValueError(f"Raid limit exceeded ({raids} > {settings.max_raids})")
+
+    execution = WorkflowExecution(
+        workflow_id=wf.id, version_id=version.id, workflow_name=wf.name,
+        version_number=version.version_number, sim_id=sim_id,
+        status=ExecutionStatus.RUNNING.value, current_node_key=start_node(graph)["id"],
+        total_raids=raids, is_chaos=is_chaos,
+    )
+    db.add(execution)
+    db.flush()
+    snap = Simulator(sim_id).peek()
+    db.add(RaidSession(
+        execution_id=execution.id, workflow_id=wf.id,
+        last_confirmed_state=snap["state"],
+        connection_status=ConnectionStatus.CONNECTED.value if snap["network_up"] else ConnectionStatus.DISCONNECTED.value,
+        session_status=SessionStatus.NONE.value, last_observation_at=utcnow(),
+    ))
+    journal.log(db, execution.id, f"Execution started: '{wf.name}' v{version.version_number}, {raids} raids")
+    db.commit()
+    return execution
+
+
+def pause(db: Session, execution: WorkflowExecution, reason: str = "Paused by user") -> None:
+    if execution.status in (ExecutionStatus.RUNNING.value, ExecutionStatus.RECOVERING.value):
+        execution.status = ExecutionStatus.PAUSED.value
+        execution.pause_reason = reason
+        journal.log(db, execution.id, reason, "warn")
+        db.commit()
+
+
+def resume(db: Session, execution: WorkflowExecution) -> dict:
+    """Resuming ALWAYS reconciles first - we never trust that nothing changed."""
+    if execution.status not in (ExecutionStatus.PAUSED.value, ExecutionStatus.RECOVERING.value):
+        return {"decision": None, "reason": f"cannot resume from {execution.status}"}
+    execution.status = ExecutionStatus.RECOVERING.value
+    db.commit()
+    result = reconcile(db, execution, trigger="manual_resume")
+    return {"decision": result.decision.value, "reason": result.reason}
+
+
+def stop(db: Session, execution: WorkflowExecution, reason: str = "Stopped by user") -> None:
+    if execution.status not in (ExecutionStatus.COMPLETED.value, ExecutionStatus.STOPPED.value):
+        execution.status = ExecutionStatus.STOPPED.value
+        execution.pause_reason = reason
+        execution.ended_at = utcnow()
+        journal.log(db, execution.id, reason, "error")
+        db.commit()
+
+
+def confirm_pending(db: Session, execution: WorkflowExecution) -> dict:
+    """Human approves a sensitive (simulated) operation, then we resume."""
+    pending = execution.context.get("pending_confirmation")
+    if not pending:
+        return {"decision": None, "reason": "nothing to confirm"}
+    approved = execution.context.get("approved_confirmations", [])
+    approved.append(pending)
+    execution.set_context(approved_confirmations=approved, pending_confirmation=None)
+    journal.log(db, execution.id, f"Operator confirmed sensitive step {pending}", "warn")
+    db.commit()
+    return resume(db, execution)
+
+
+def startup_recovery(db: Session) -> list[str]:
+    """
+    Called when the backend (re)starts. Every execution that was RUNNING or
+    RECOVERING when the process died is reconciled before it may continue.
+    """
+    from sqlalchemy import select
+    rows = db.scalars(select(WorkflowExecution).where(WorkflowExecution.status.in_(
+        [ExecutionStatus.RUNNING.value, ExecutionStatus.RECOVERING.value]))).all()
+    resumed = []
+    for ex in rows:
+        ex.status = ExecutionStatus.RECOVERING.value
+        journal.log(db, ex.id, "Backend restarted - reconciling journal with simulator", "warn")
+        db.commit()
+        result = reconcile(db, ex, trigger="backend_restart")
+        if ex.status == ExecutionStatus.RUNNING.value:
+            resumed.append(ex.id)
+        _ = result
+    return resumed
+
+
+# ---------------------------------------------------------------- the step loop
+def run_step(db: Session, execution_id: str) -> str:
+    """Perform one unit of work. Returns a short outcome string."""
+    execution = db.get(WorkflowExecution, execution_id)
+    if execution is None:
+        return "missing"
+    db.refresh(execution)
+
+    # While disconnected: issue NO actions, just watch for the link to return.
+    if execution.status == ExecutionStatus.WAITING_RECONNECT.value:
+        if Simulator(execution.sim_id).peek()["network_up"]:
+            reconnect(db, execution, restore_network=False)
+            return "reconnected"
+        return "waiting_reconnect"
+
+    if execution.status != ExecutionStatus.RUNNING.value:
+        return "idle"
+
+    sim = Simulator(execution.sim_id)
+    graph = journal.get_graph(db, execution)
+    session = journal.get_session(db, execution.id)
+
+    # 1. Observe the simulator. If we cannot, the session manager takes over.
+    try:
+        snapshot = sim.observe()
+    except SimulatorError as err:
+        if err.code == SimulatorError.CONNECTION_LOST:
+            handle_disconnect(db, execution)
+            return "disconnected"
+        raise
+    if session:
+        session.last_observation_at = utcnow()
+        session.connection_status = ConnectionStatus.CONNECTED.value
+
+    # 2. Unknown session -> reconciliation will pause safely.
+    if snapshot["session_status"] == SessionStatus.UNKNOWN.value:
+        reconcile(db, execution, trigger="session_unknown", scope=RecoveryScope.GAME_SESSION.value)
+        return "paused_unknown"
+
+    # 3. Unexpected popup: dismissing it is safe and idempotent.
+    if snapshot.get("popup"):
+        _handle_popup(db, execution, sim, snapshot)
+        return "popup_dismissed"
+
+    # 4. An in-flight step is NEVER re-sent blindly: reconcile it.
+    step = journal.latest_step(db, execution.id)
+    if step is not None and step.status in IN_FLIGHT:
+        result = reconcile(db, execution, trigger="in_flight_step")
+        return f"reconciled:{result.decision.value}"
+
+    node = find_node(graph, execution.current_node_key)
+    if node is None:
+        execution.status = ExecutionStatus.COMPLETED.value
+        execution.ended_at = utcnow()
+        db.commit()
+        return "completed"
+
+    node_type = node_type_of(node)
+    config = node_config(node)
+    contract = get_contract(node_type)
+
+    # 5. Create (or reuse) the PENDING journal entry for this node.
+    if step is None or not (step.status == StepStatus.PENDING.value and step.node_key == node["id"]):
+        step = _create_step(db, execution, node, contract)
+
+    # 6. Steps that do not touch the simulator: verify immediately.
+    if node_type in ("start", "end", "condition", "repeat"):
+        finalize_verified_step(db, execution, step, graph, snapshot, None, contract.verification_rule)
+        return f"verified:{node['id']}"
+
+    if node_type == "check_loot":
+        if not precondition_met(contract, snapshot) or not snapshot.get("loot"):
+            return _pause(db, execution, step, f"Check Loot expected MATCH_FOUND, observed {snapshot['state']}")
+        finalize_verified_step(db, execution, step, graph, snapshot, None,
+                               f"loot {snapshot['loot']['total']:,} on {snapshot['loot']['base_id']}")
+        return f"verified:{node['id']}"
+
+    if node_type == "check_army" and snapshot.get("army_ready") and snapshot["state"] in contract.precondition_states:
+        step.action = OBSERVE_ONLY  # army already ready: nothing to send
+        finalize_verified_step(db, execution, step, graph, snapshot, None, "observation: army_ready == true")
+        return f"verified:{node['id']}"
+
+    # 7. Precondition check against the OBSERVED state.
+    if not precondition_met(contract, snapshot):
+        if node_type == "record_result" and snapshot["state"] == SimState.BATTLE_ACTIVE.value:
+            snap = sim.advance_time()  # battle still running - let the clock tick
+            if session:
+                session.raid_id = session.raid_id or snap.get("battle_id")
+                session.session_status = snap["session_status"]
+                session.last_confirmed_state = snap["state"]
+            journal.log(db, execution.id, f"Battle {snap.get('battle_id')} in progress: {snap['battle_progress']}%")
+            db.commit()
+            return "battle_in_progress"
+        return _pause(db, execution, step,
+                      f"Precondition failed for {node['id']}: expected {contract.precondition}, observed {snapshot['state']}")
+
+    # 8. Safety checks (limits, manual confirmation of sensitive operations).
+    safety = safety_manager.check_step(execution, node_type, config, step.idempotency_key)
+    if not safety.allowed:
+        if safety.needs_confirmation:
+            execution.set_context(pending_confirmation=step.idempotency_key)
+        return _pause(db, execution, step, safety.reason)
+
+    # 9. WRITE-AHEAD: persist STARTED before sending anything.
+    fault = _take_fault(execution, node_type)
+    step.status = StepStatus.STARTED.value
+    step.started_at = utcnow()
+    step.attempts = max(step.attempts, 1) if step.attempts else 1
+    step.updated_at = utcnow()
+    journal.log(db, execution.id, f"→ {node['id']}: sending '{contract.action}' key={step.idempotency_key}")
+    db.commit()
+
+    if fault == "crash_before_action":
+        raise SimulatedCrash(f"worker died before sending {contract.action}")
+
+    # 10. Send the action with its idempotency key.
+    try:
+        response = sim.perform(contract.action, step.idempotency_key, safety_manager.clamp_params(node_type, config))
+    except SimulatorError as err:
+        return _handle_action_error(db, execution, step, err)
+
+    if fault == "crash_after_action":
+        # The simulator applied the action, but we die before writing COMPLETED.
+        raise SimulatedCrash(f"backend died after sending {contract.action}")
+
+    step.status = StepStatus.COMPLETED.value
+    step.completed_at = utcnow()
+    step.response_json = json.dumps(response["event"], default=str)
+    db.commit()
+
+    # 11. Verify with a FRESH observation + the recorded evidence.
+    try:
+        observed = sim.observe()
+        evidence = sim.find_evidence(step.idempotency_key)
+    except SimulatorError as err:
+        return _handle_action_error(db, execution, step, err, applied_maybe=True)
+    ok, explanation = verify(node_type, observed, evidence)
+    if ok:
+        finalize_verified_step(db, execution, step, graph, observed, evidence, explanation)
+        return f"verified:{node['id']}"
+    journal.log(db, execution.id, f"Verification pending for {node['id']}: {explanation}", "warn")
+    db.commit()
+    return "unverified"
+
+
+# ---------------------------------------------------------------- helpers
+def _create_step(db: Session, execution: WorkflowExecution, node: dict, contract) -> ExecutionStep:
+    execution.step_seq += 1
+    seq = execution.step_seq
+    step = ExecutionStep(
+        execution_id=execution.id, seq=seq, raid_number=execution.current_raid,
+        node_key=node["id"], node_type=node_type_of(node), action=contract.action or node_type_of(node),
+        precondition=contract.precondition, expected_result=contract.expected_result,
+        verification_rule=contract.verification_rule, retry_policy=contract.retry_policy.value,
+        status=StepStatus.PENDING.value,
+        # One idempotency key per LOGICAL action. Retries reuse it.
+        idempotency_key=f"{execution.id}:{seq:05d}:{node['id']}",
+    )
+    db.add(step)
+    db.commit()
+    return step
+
+
+def _pause(db: Session, execution: WorkflowExecution, step: ExecutionStep | None, reason: str) -> str:
+    execution.status = ExecutionStatus.PAUSED.value
+    execution.pause_reason = reason
+    execution.updated_at = utcnow()
+    journal.log(db, execution.id, f"PAUSED: {reason}", "warn")
+    db.commit()
+    return "paused"
+
+
+def _take_fault(execution: WorkflowExecution, node_type: str) -> str | None:
+    """Consume a chaos fault planned for this node type (format 'fault:node_type')."""
+    if not execution.fault_injection:
+        return None
+    fault, _, target = execution.fault_injection.partition(":")
+    if target and target != node_type:
+        return None
+    execution.fault_injection = None
+    return fault
+
+
+def _handle_popup(db: Session, execution: WorkflowExecution, sim: Simulator, snapshot: dict) -> None:
+    key = f"{execution.id}:popup:{snapshot['recent_events'][-1]['seq'] if snapshot['recent_events'] else 0}"
+    sim.perform("dismiss_popup", key)
+    journal.add_recovery_event(
+        db, execution, scope=RecoveryScope.WORKFLOW.value, trigger="unexpected_popup",
+        decision="RESUME", reason=f"Dismissed popup '{snapshot['popup']}' (safe, idempotent) - no workflow action repeated",
+        journal_state={"step": journal.step_summary(journal.latest_step(db, execution.id))},
+        observed_state=journal.compact_observation(snapshot),
+    )
+    db.commit()
+
+
+def _handle_action_error(db: Session, execution: WorkflowExecution, step: ExecutionStep,
+                         err: SimulatorError, applied_maybe: bool = False) -> str:
+    step.error = err.message
+    step.updated_at = utcnow()
+    if err.code == SimulatorError.CONNECTION_LOST:
+        # We cannot know if the action reached the server -> UNKNOWN.
+        step.status = StepStatus.UNKNOWN.value
+        db.commit()
+        handle_disconnect(db, execution, reason=f"connection lost while sending {step.action}")
+        return "disconnected"
+    if err.code == SimulatorError.RESPONSE_TIMEOUT or applied_maybe:
+        step.status = StepStatus.UNKNOWN.value
+        journal.log(db, execution.id, f"Uncertain outcome for {step.node_key}: {err.message}", "warn")
+        db.commit()
+        return "unknown_outcome"
+    if err.code == SimulatorError.POPUP_BLOCKING:
+        # The simulator rejected it synchronously: provably NOT applied.
+        step.status = StepStatus.PENDING.value
+        db.commit()
+        return "blocked_by_popup"
+    if err.code == SimulatorError.SESSION_UNKNOWN:
+        step.status = StepStatus.UNKNOWN.value
+        db.commit()
+        reconcile(db, execution, trigger="session_unknown", scope=RecoveryScope.GAME_SESSION.value)
+        return "paused_unknown"
+    # INVALID_STATE: rejected, not applied.
+    step.status = StepStatus.FAILED.value
+    db.commit()
+    return _pause(db, execution, step, f"Simulator rejected {step.action}: {err.message}")
+
+
+def run_until_idle(db: Session, execution_id: str, max_steps: int = 2000) -> str:
+    """Helper for tests and chaos replays: run steps until the execution stops moving."""
+    outcome = ""
+    for _ in range(max_steps):
+        outcome = run_step(db, execution_id)
+        ex = db.get(WorkflowExecution, execution_id)
+        if ex.status != ExecutionStatus.RUNNING.value:
+            return outcome
+    return outcome
+
+
+def recovery_status_label(session: RaidSession | None) -> str:
+    return session.recovery_status if session else RecoveryStatus.NONE.value

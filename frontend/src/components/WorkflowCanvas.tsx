@@ -1,0 +1,40 @@
+// Read-only workflow diagram that highlights live progress (used by the monitor).
+import { useMemo } from 'react'
+import { Background, Controls, ReactFlow, ReactFlowProvider, type Edge, type Node } from '@xyflow/react'
+import { nodeTypes } from '../nodes/RaidNode'
+import type { Graph, JournalStep, RaidNodeData } from '../types'
+
+export function edgeLabel(handle?: string | null) {
+  return handle ? handle.toUpperCase() : undefined
+}
+
+export default function WorkflowCanvas({ graph, currentKey, steps, height = 360 }: {
+  graph: Graph; currentKey: string | null; steps: JournalStep[]; height?: number
+}) {
+  const { nodes, edges } = useMemo(() => {
+    // latest status per node in the current raid
+    const latest = new Map<string, string>()
+    for (const s of steps) latest.set(s.node_key, s.status)
+    const nodes: Node[] = graph.nodes.map(n => ({
+      ...n,
+      draggable: false,
+      data: { ...n.data, runtimeStatus: (n.id === currentKey ? 'ACTIVE' : latest.get(n.id)) as RaidNodeData['runtimeStatus'] },
+    }))
+    const edges: Edge[] = graph.edges.map(e => ({
+      ...e, label: edgeLabel(e.sourceHandle), animated: e.source === currentKey,
+    }))
+    return { nodes, edges }
+  }, [graph, currentKey, steps])
+
+  return (
+    <div style={{ height }} className="overflow-hidden rounded-lg border border-ink-700 bg-ink-950/60">
+      <ReactFlowProvider>
+        <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView proOptions={{ hideAttribution: true }}
+          nodesConnectable={false} elementsSelectable={false} panOnScroll minZoom={0.3} colorMode="dark">
+          <Background color="#1c2540" gap={20} />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </ReactFlowProvider>
+    </div>
+  )
+}

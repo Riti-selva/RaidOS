@@ -1,0 +1,95 @@
+"""
+RaidOS FastAPI application.
+
+Run from the backend/ folder:
+    uvicorn app.main:app --reload --port 8000
+"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+
+from app.api import chaos, dashboard, executions, sessions, simulator, workflows
+from app.core.config import settings
+from app.core.enums import ExecutionStatus
+from app.database import db as database
+from app.models import WorkflowExecution
+from app.services import execution_engine
+from app.services.chaos_engine import ensure_chaos_workflow
+from app.services.runner import runner
+from app.services.workflow_engine import ensure_sample_workflow
+from app.websocket.manager import LIVE, manager
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("raidos")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    database.init_db()
+    with database.session_scope() as db:
+        ensure_sample_workflow(db)
+        ensure_chaos_workflow(db)
+        # Crash recovery: anything that was running when the process died is
+        # reconciled against the simulator before it is allowed to continue.
+        resumed = execution_engine.startup_recovery(db)
+        waiting = db.scalars(select(WorkflowExecution.id).where(
+            WorkflowExecution.status == ExecutionStatus.WAITING_RECONNECT.value)).all()
+    for ex_id in list(resumed) + list(waiting):
+        runner.ensure_running(ex_id)
+    if resumed:
+        log.info("Startup recovery resumed executions: %s", resumed)
+    yield
+    runner.stop_all()
+
+
+app = FastAPI(
+    title="RaidOS - Verified-State Self-Healing Automation Engine",
+    description="Simulator-based prototype. Never automates a real game.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"],
+)
+
+
+@app.exception_handler(ValueError)
+async def value_error_handler(_request: Request, exc: ValueError):
+    # Domain validation errors (bad workflow graph, limits...) -> 400 with a clear message.
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(_request: Request, exc: Exception):
+    log.exception("Unhandled error")
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+
+for r in (workflows.router, executions.router, sessions.router, simulator.router, chaos.router, dashboard.router):
+    app.include_router(r)
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok", "mode": "simulator-prototype"}
+
+
+@app.websocket("/ws/executions/{execution_id}")
+async def execution_ws(ws: WebSocket, execution_id: str):
+    """Live updates. Use 'live' to follow whichever execution is active."""
+    await manager.connect(execution_id, ws)
+    try:
+        if execution_id != LIVE:
+            snap = manager.snapshot(execution_id)
+            if snap:
+                await ws.send_json({"type": "execution_update", "data": snap})
+        while True:
+            await ws.receive_text()  # keep-alive pings from the client
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await manager.disconnect(execution_id, ws)

@@ -1,0 +1,126 @@
+# RaidOS: Verified-State Self-Healing Automation Engine
+
+> **Simulator-based prototype.** All raids, purchases and gems happen inside RaidOS's own mock raid simulator. RaidOS never automates, connects to, or interacts with any real game, account or server.
+
+RaidOS is a visual workflow automation platform for raid routines (*check army → search → check loot → deploy → record → return home → retrain → manage resources → repeat*). It is built to **recover correctly from failures**: internet drops, backend crashes, worker interruptions, popups, delayed responses, low loot, unknown and conflicting state.
+
+**After a failure, RaidOS never blindly replays an action.** It checks its execution journal, observes the simulator's current state, compares the two, and then decides to **RESUME**, **VERIFY**, **RETRY**, **PAUSE** or **COMPLETE**.
+
+## Features
+
+- **Proof-carrying execution.** Every step has an id, action, precondition, expected result, verification rule, status, timestamp, evidence event and retry policy. A step only counts as done when it is *VERIFIED* with evidence.
+- **Idempotency keys.** One key per logical action. Retries reuse the same key, and the simulator's record of each key is the proof of what happened.
+- **Dual-state reconciliation.** The *intended* step contract, the *journal*, and the *observed* simulator state are compared to reach one of 5 decisions.
+- **Session Continuity Manager.** Disconnect → stop actions → persist → wait → inspect the real session. Case 1 ACTIVE (resume the same battle), case 2 ENDED (record the verified result), case 3 UNKNOWN (pause for manual verification).
+- **Workflow Fixate.** Every save is a new immutable version, and running executions stay pinned to the version they started with.
+- **Crash-safe persistence.** SQLite in WAL mode with `synchronous=FULL`, transactions around every journal update, and startup recovery after a restart.
+- **Visual builder.** React Flow, 12 drag-and-drop node types, conditional branches, repeat count, properties panel, save/load/run.
+- **Live monitor.** WebSocket updates, a live workflow diagram, the journal with proofs, logs and recovery decisions.
+- **Chaos Replay Lab.** 8 failure types plus the 3 session cases, deterministic replays, live injection, and a test report.
+- **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
+
+## Project structure
+
+```
+raidos/
+├── backend/                     Python · FastAPI · SQLAlchemy · SQLite
+│   ├── app/
+│   │   ├── main.py              app, startup recovery, WebSocket route
+│   │   ├── api/                 workflows, executions, sessions, simulator, chaos, dashboard
+│   │   ├── core/                config (.env), enums
+│   │   ├── database/db.py       engines, WAL + synchronous=FULL
+│   │   ├── models/              Workflow, WorkflowVersion, WorkflowNode, WorkflowExecution,
+│   │   │                        ExecutionStep, RaidSession, RecoveryEvent, SimulatorState,
+│   │   │                        ChaosTest, ExecutionLog
+│   │   ├── schemas/             Pydantic request/response models
+│   │   ├── services/
+│   │   │   ├── simulator.py             mock raid simulator (separate DB = "external server")
+│   │   │   ├── workflow_engine.py       graphs, versions, sample workflow
+│   │   │   ├── execution_engine.py      proof-carrying step loop
+│   │   │   ├── proof_engine.py          step contracts + verification rules
+│   │   │   ├── reconciliation_engine.py gathers the 3 sources, applies decisions
+│   │   │   ├── recovery_engine.py       pure decision rules (well tested)
+│   │   │   ├── session_manager.py       Session Continuity Manager
+│   │   │   ├── step_effects.py          VERIFIED + cursor move in one transaction
+│   │   │   ├── safety_manager.py        limits, confirmations, emergency stop
+│   │   │   ├── chaos_engine.py          deterministic replays + live injection
+│   │   │   ├── journal.py / serializers.py / runner.py
+│   │   └── websocket/manager.py
+│   ├── tests/                   35 pytest tests
+│   └── requirements.txt
+├── frontend/                    React · TypeScript · Vite · Tailwind · React Flow
+│   └── src/ pages/ components/ nodes/ context/ hooks/ services/ types/ utils/
+├── docs/ ARCHITECTURE.md · API.md · DEMO_GUIDE.md
+└── .env.example
+```
+
+## Setup (Windows, PowerShell)
+
+Requirements: **Python 3.11+** and **Node.js 18+**.
+
+Open the `raidos` folder in VS Code (or any terminal). You need **two terminals**.
+
+### 1. Backend
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+If PowerShell refuses to run `Activate.ps1`, skip activation and call the venv's Python directly: `.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000`.
+
+The API now runs on http://127.0.0.1:8000, with interactive docs at http://127.0.0.1:8000/docs. The databases (`raidos.db`, `simulator.db`) and the sample workflow are created automatically.
+
+### 2. Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open **http://localhost:5173**.
+
+> Using `--reload` with the backend is fine for development. For the "real restart" demo, run without `--reload` and press Ctrl+C / restart by hand.
+
+## Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pytest -v
+```
+
+```powershell
+cd frontend
+npm test
+npm run build
+```
+
+The backend tests cover normal execution, multiple raids, workflow version fixation, backend restart recovery, network disconnect/reconnect, the three session cases, duplicate-action prevention, proof verification, popups, the low-loot branch, emergency stop, conflicting journal/simulator state, delayed responses, and gem-spend confirmation. Most important: **a previously verified action is never executed again after a simulated crash.**
+
+## Demo
+
+See **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**. Short version:
+
+1. Dashboard → **Quick Start**
+2. Let 3 raids finish
+3. During the raid-4 battle → **Inject Network Failure**
+4. Session Continuity → **Battle still ACTIVE** → **Reconnect** → `CASE 1: RESUME`
+5. Deployments counter = raids: nothing repeated
+6. Execution History → **Journal** → **Recovery report**
+
+Extra demos: the three session scenarios, **Restart Backend Simulation**, and **Run full chaos suite**.
+
+## Configuration
+
+Copy `.env.example` to `.env`. Every setting has a safe default, and there are no secrets.
+
+## Limitations
+
+- Single live execution at a time, because there is one simulator "village".
+- The simulator is a deterministic state machine, not a game. OpenCV/PaddleOCR screen recognition is left as a future extension point (an observation adapter would replace `Simulator.observe()`).
+- The runner is in-process asyncio. That is fine for a demo, but production would use a separate worker process.
+- No authentication. It is a local hackathon prototype.

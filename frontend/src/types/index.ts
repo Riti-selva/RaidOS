@@ -1,0 +1,254 @@
+// Shared TypeScript types that mirror the backend JSON responses.
+
+export type StepStatus = 'PENDING' | 'STARTED' | 'COMPLETED' | 'VERIFIED' | 'FAILED' | 'UNKNOWN'
+export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE'
+
+export interface NodeConfig {
+  [key: string]: string | number | boolean | undefined
+}
+
+export interface RaidNodeData {
+  nodeType: string
+  label: string
+  config: NodeConfig
+  // runtime-only decoration (live highlight in the monitor)
+  runtimeStatus?: StepStatus | 'ACTIVE'
+  [key: string]: unknown
+}
+
+export interface GraphNode {
+  id: string
+  type: string
+  position: { x: number; y: number }
+  data: RaidNodeData
+}
+
+export interface GraphEdge {
+  id: string
+  source: string
+  target: string
+  sourceHandle?: string | null
+  targetHandle?: string | null
+}
+
+export interface Graph {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+}
+
+export interface Workflow {
+  id: number
+  name: string
+  description: string
+  is_sample: boolean
+  current_version_id: number | null
+  version_number: number
+  graph: Graph
+  node_count: number
+  created_at: string | null
+  updated_at: string | null
+}
+
+export interface WorkflowVersion {
+  id: number
+  workflow_id: number
+  version_number: number
+  node_count: number
+  edge_count: number
+  created_at: string | null
+}
+
+export interface ExecutionSummary {
+  id: string
+  workflow_id: number
+  workflow_name: string
+  version_id: number
+  version_number: number
+  sim_id: string
+  status: string
+  current_node_key: string | null
+  current_raid: number
+  total_raids: number
+  raids_completed: number
+  raids_failed: number
+  recovery_count: number
+  pause_reason: string | null
+  manual_verification_required: boolean
+  pending_confirmation: string | null
+  is_chaos: boolean
+  started_at: string | null
+  ended_at: string | null
+  updated_at: string | null
+}
+
+export interface SimEvent {
+  event_id: string
+  seq: number
+  ts: string
+  action: string
+  key: string | null
+  state_after: string
+  result: Record<string, unknown>
+}
+
+export interface Loot {
+  gold: number
+  elixir: number
+  dark_elixir: number
+  total: number
+  base_id: string
+}
+
+export interface BattleResult {
+  battle_id: string
+  stars: number
+  destruction: number
+  victory: boolean
+  loot_gained: { gold: number; elixir: number; dark_elixir: number }
+}
+
+export interface SimulatorSnapshot {
+  sim_id: string
+  state: string
+  display_state: string
+  network_up: boolean
+  session_status: string
+  battle_id: string | null
+  battle_progress: number
+  battle_result: BattleResult | null
+  army_ready: boolean
+  loot: Loot | null
+  resources: { gold: number; elixir: number; dark_elixir: number; gems: number }
+  popup: string | null
+  search_counter: number
+  battle_counter: number
+  deploy_count: number
+  response_pending: boolean
+  forced_low_loot: number
+  delay_next_response: boolean
+  recent_events: SimEvent[]
+}
+
+export interface JournalStep {
+  step_id: string
+  seq: number
+  raid_number: number
+  node_key: string
+  node_type: string
+  action: string
+  precondition: string
+  expected_result: string
+  verification_rule: string
+  retry_policy: string
+  status: StepStatus
+  idempotency_key: string
+  attempts: number
+  verify_attempts: number
+  evidence: Record<string, unknown> | null
+  response: Record<string, unknown> | null
+  error: string | null
+  timestamp: string | null
+  created_at: string | null
+  verified_at: string | null
+}
+
+export interface RaidSession {
+  session_id: string
+  execution_id: string
+  workflow_id: number
+  raid_id: string | null
+  last_confirmed_state: string
+  connection_status: string
+  session_status: string
+  last_observation_at: string | null
+  recovery_status: string
+  recovery_decision: string | null
+  disconnected_at: string | null
+  reconnected_at: string | null
+}
+
+export interface RecoveryEvent {
+  id: number
+  execution_id: string
+  session_id: string | null
+  scope: 'WORKFLOW' | 'GAME_SESSION'
+  trigger: string
+  decision: Decision
+  reason: string
+  journal_state: Record<string, unknown> | null
+  observed_state: Record<string, unknown> | null
+  action_repeated: boolean
+  created_at: string | null
+}
+
+export interface LogLine {
+  id: number
+  level: string
+  message: string
+  created_at: string | null
+}
+
+export interface ExecutionDetail {
+  execution: ExecutionSummary
+  current_node: { key: string; type: string; label: string } | null
+  graph: Graph
+  step_counts: Record<string, number>
+  steps: JournalStep[]
+  session: RaidSession | null
+  simulator: SimulatorSnapshot
+  recovery_events: RecoveryEvent[]
+  logs: LogLine[]
+}
+
+export interface DashboardStats {
+  total_workflows: number
+  total_executions: number
+  total_raids: number
+  successful_raids: number
+  failed_raids: number
+  recovery_count: number
+  chaos_tests_passed: number
+  chaos_tests_total: number
+  active_execution: ExecutionSummary | null
+  simulator: SimulatorSnapshot
+  system: Record<string, string | number>
+}
+
+export interface ChaosReport {
+  failure_type: string
+  description: string
+  execution_id: string
+  injected_at: { raid: number; node: string } | null
+  last_saved_state: Record<string, unknown> | null
+  observed_state: Record<string, unknown> | null
+  reconciliation: { scope: string; trigger: string; decision: Decision; reason: string; action_repeated: boolean }[]
+  recovery_decision: Decision
+  action_repeated: boolean
+  safe_retries: number
+  duplicate_keys: string[]
+  deploy_count: number
+  raids_completed: number
+  final_status: string
+  expected_final_status: string
+  checks: Record<string, boolean>
+  notes: string[]
+  message?: string
+}
+
+export interface ChaosTest {
+  id: number
+  chaos_type: string
+  mode: 'replay' | 'live'
+  execution_id: string | null
+  passed: boolean
+  report: ChaosReport
+  created_at: string | null
+}
+
+export interface ActionResult {
+  ok: boolean
+  message: string
+  decision: Decision | null
+  reason: string | null
+  data: Record<string, unknown> | null
+}

@@ -1,0 +1,72 @@
+// All REST calls to the FastAPI backend live here.
+// Vite proxies /api to http://127.0.0.1:8000 during development.
+import axios, { AxiosError } from 'axios'
+import type {
+  ActionResult, ChaosTest, DashboardStats, ExecutionDetail, ExecutionSummary, Graph,
+  JournalStep, RaidSession, RecoveryEvent, SimulatorSnapshot, Workflow, WorkflowVersion,
+} from '../types'
+
+const http = axios.create({ baseURL: '/api', timeout: 30000 })
+
+/** Turn any API error into a readable message. */
+export function errorMessage(err: unknown): string {
+  if (err instanceof AxiosError) {
+    const detail = (err.response?.data as { detail?: unknown })?.detail
+    if (typeof detail === 'string') return detail
+    if (Array.isArray(detail)) return detail.map((d: { msg?: string }) => d.msg).join('; ')
+    if (!err.response) return 'Backend unreachable - is the FastAPI server running on port 8000?'
+    return err.message
+  }
+  return String(err)
+}
+
+export const api = {
+  // workflows
+  workflows: () => http.get<Workflow[]>('/workflows').then(r => r.data),
+  workflow: (id: number) => http.get<Workflow>(`/workflows/${id}`).then(r => r.data),
+  createWorkflow: (name: string, description: string, graph: Graph) =>
+    http.post<{ workflow: Workflow; version_number: number; message: string }>('/workflows', { name, description, graph }).then(r => r.data),
+  updateWorkflow: (id: number, name: string, description: string, graph: Graph) =>
+    http.put<{ workflow: Workflow; version_number: number; message: string }>(`/workflows/${id}`, { name, description, graph }).then(r => r.data),
+  versions: (id: number) => http.get<WorkflowVersion[]>(`/workflows/${id}/versions`).then(r => r.data),
+
+  // executions
+  executions: () => http.get<ExecutionSummary[]>('/executions').then(r => r.data),
+  activeExecution: () => http.get<{ active: ExecutionDetail | null; latest: ExecutionDetail | null }>('/executions/active').then(r => r.data),
+  execution: (id: string) => http.get<ExecutionDetail>(`/executions/${id}`).then(r => r.data),
+  journal: (id: string) =>
+    http.get<{ execution: ExecutionSummary; steps: JournalStep[]; recovery_events: RecoveryEvent[] }>(`/executions/${id}/journal`).then(r => r.data),
+  start: (workflow_id: number, reset_simulator = true) =>
+    http.post<ActionResult>('/executions/start', { workflow_id, reset_simulator }).then(r => r.data),
+  pause: (id: string) => http.post<ActionResult>(`/executions/${id}/pause`).then(r => r.data),
+  resume: (id: string) => http.post<ActionResult>(`/executions/${id}/resume`).then(r => r.data),
+  stop: (id: string) => http.post<ActionResult>(`/executions/${id}/stop`).then(r => r.data),
+  confirm: (id: string) => http.post<ActionResult>(`/executions/${id}/confirm`).then(r => r.data),
+  emergencyStop: () => http.post<ActionResult>('/executions/emergency-stop').then(r => r.data),
+  restartBackend: () => http.post<ActionResult>('/executions/restart-backend').then(r => r.data),
+
+  // sessions
+  session: (id: string) =>
+    http.get<{ session: RaidSession; execution: ExecutionSummary; simulator: SimulatorSnapshot; recovery_history: RecoveryEvent[] }>(`/sessions/${id}`).then(r => r.data),
+  disconnect: (id: string) => http.post<ActionResult>(`/sessions/${id}/disconnect`).then(r => r.data),
+  reconnect: (id: string) => http.post<ActionResult>(`/sessions/${id}/reconnect`).then(r => r.data),
+  setSessionStatus: (id: string, status: 'ACTIVE' | 'ENDED' | 'UNKNOWN') =>
+    http.post<ActionResult>(`/sessions/${id}/set-status`, { status }).then(r => r.data),
+
+  // simulator
+  simulator: () => http.get<SimulatorSnapshot>('/simulator/state').then(r => r.data),
+  simulatorEvent: (event: string) => http.post<ActionResult>('/simulator/action', { event }).then(r => r.data),
+  resetSimulator: () => http.post<ActionResult>('/simulator/reset', {}).then(r => r.data),
+
+  // chaos
+  chaosScenarios: () => http.get<{ chaos_type: string; description: string }[]>('/chaos/scenarios').then(r => r.data),
+  chaosReplay: (chaos_type: string) => http.post<ChaosTest>('/chaos/replay', { chaos_type }).then(r => r.data),
+  chaosReplayAll: () => http.post<{ passed: number; total: number; results: ChaosTest[] }>('/chaos/replay-all').then(r => r.data),
+  chaosInjectLive: (chaos_type: string, execution_id: string) =>
+    http.post<{ chaos_type: string; message: string }>('/chaos/inject', { chaos_type, execution_id }).then(r => r.data),
+  chaosHistory: () => http.get<ChaosTest[]>('/chaos/history').then(r => r.data),
+
+  // dashboard
+  stats: () => http.get<DashboardStats>('/dashboard/stats').then(r => r.data),
+  recent: () => http.get<ExecutionSummary[]>('/dashboard/recent-executions').then(r => r.data),
+}

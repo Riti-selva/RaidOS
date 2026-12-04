@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-ink-950 font-sans text-slate-300 antialiased;
+  background-image:
+    radial-gradient(1200px 500px at 85% -10%, rgba(99, 102, 241, 0.08), transparent 60%),
+    radial-gradient(900px 400px at -10% 110%, rgba(139, 92, 246, 0.06), transparent 60%);
+}
+
+@layer components {
+  .panel { @apply rounded-xl border border-ink-700 bg-ink-900/80; }
+  .panel-head { @apply flex items-center justify-between gap-3 border-b border-ink-700 px-4 py-3; }
+  .panel-title { @apply text-[13px] font-semibold tracking-wide text-slate-200; }
+  .label { @apply text-[11px] font-medium uppercase tracking-wider text-slate-500; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply btn bg-indigo-500 text-white hover:bg-indigo-400; }
+  .btn-ghost { @apply btn border border-ink-600 bg-ink-800 text-slate-200 hover:border-ink-500 hover:bg-ink-700; }
+  .btn-danger { @apply btn border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20; }
+  .btn-warn { @apply btn border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20; }
+  .btn-success { @apply btn border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20; }
+  .input { @apply w-full rounded-lg border border-ink-600 bg-ink-850 px-2.5 py-1.5 text-[13px] text-slate-200 outline-none focus:border-indigo-500; }
+  .mono { @apply font-mono text-[12px]; }
+  .kv { @apply flex items-center justify-between gap-3 py-1.5 text-[13px]; }
+}
+
+/* React Flow dark theme tweaks */
+.react-flow__attribution { display: none; }
+.react-flow__controls { @apply overflow-hidden rounded-lg border border-ink-600 shadow-none; }
+.react-flow__controls-button { @apply border-ink-600 bg-ink-800 fill-slate-300 text-slate-300 hover:bg-ink-700; }
+.react-flow__edge-path { stroke: #4b5578; stroke-width: 1.6; }
+.react-flow__edge.selected .react-flow__edge-path { stroke: #818cf8; }
+.react-flow__edge-textbg { fill: #0b1120; }
+.react-flow__edge-text { fill: #a5b4fc; font-size: 10px; font-weight: 600; }
+.react-flow__handle { width: 9px; height: 9px; border: 2px solid #0b1120; }
+.react-flow__minimap { @apply rounded-lg border border-ink-600; background: #0b1120; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #28324f; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(129, 140, 248, .55); } 100% { box-shadow: 0 0 0 10px rgba(129, 140, 248, 0); } }
+.pulse-ring { animation: pulse-ring 1.4s ease-out infinite; }
