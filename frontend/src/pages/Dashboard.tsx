@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  Network,
   Activity, CheckCircle2, Database, FlaskConical, GitBranch, LifeBuoy, Play, Server, Swords, XCircle,
 } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
@@ -10,6 +11,7 @@ import { useToast } from '../context/ToastContext'
 import type { DashboardStats, ExecutionSummary, Workflow } from '../types'
 import { Badge, Empty, KV, PageHeader, Panel, Progress, StatCard } from '../components/ui'
 import SimulatorPanel from '../components/SimulatorPanel'
+import ArchitectureDiagram from '../components/ArchitectureDiagram'
 import { dateTimeOf, duration, percent } from '../utils/format'
 
 export default function Dashboard() {
@@ -17,7 +19,7 @@ export default function Dashboard() {
   const [recent, setRecent] = useState<ExecutionSummary[]>([])
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [error, setError] = useState('')
-  const { live, isActive, refresh } = useLive()
+  const { live, isActive, refresh, backendOnline, socket } = useLive()
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -103,6 +105,12 @@ export default function Dashboard() {
           <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{stats?.system.mode}</p>
         </Panel>
       </div>
+
+      <Panel title="System architecture" icon={<Network size={15} />} className="mt-4" bodyClass="p-3"
+        actions={<span className="text-[11px] text-slate-500">Live: lines turn red when a link is down · busy module outlined in clay · click a box to open its page</span>}>
+        <ArchitectureDiagram backendOnline={backendOnline} socketOpen={socket === 'open'}
+          simUp={(live?.simulator ?? stats?.simulator)?.network_up ?? true} status={isActive ? live?.execution.status : undefined} />
+      </Panel>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel title="Recent executions" className="xl:col-span-2" bodyClass="p-0"
