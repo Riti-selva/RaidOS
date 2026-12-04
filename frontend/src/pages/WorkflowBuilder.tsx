@@ -224,8 +224,8 @@ function BuilderInner() {
             onNodesDelete={() => setSelectedId(null)}
             deleteKeyCode={['Backspace', 'Delete']}
             fitView proOptions={{ hideAttribution: true }}>
-            <Background color="#D4CBBC" gap={20} size={1.4} />
-            <MiniMap pannable zoomable nodeColor="#DDD5C7" maskColor="rgba(246,241,231,.75)" />
+            <Background color="#C9DBF5" gap={20} size={1.4} />
+            <MiniMap pannable zoomable nodeColor="#D4E2F7" maskColor="rgba(234,244,255,.75)" />
             <Controls />
           </ReactFlow>
         </div>
@@ -319,7 +319,7 @@ function NodeProperties({ node, onLabel, onConfig, onDelete }: {
           {num('value', 'Threshold', 0, undefined, 50000)}
           <div className="rounded-lg border border-ink-700 bg-ink-800 p-3">
             <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-slate-200">
-              <input type="checkbox" checked={!!c.adaptive} onChange={e => onConfig('adaptive', e.target.checked)} className="accent-[#C65D3B]" />
+              <input type="checkbox" checked={!!c.adaptive} onChange={e => onConfig('adaptive', e.target.checked)} className="accent-[#FF7A00]" />
               Adaptive threshold (automation)
             </label>
             <p className="mt-1 text-[11.5px] text-slate-500">If no base passes after a few searches, lower the bar step by step instead of searching forever.</p>

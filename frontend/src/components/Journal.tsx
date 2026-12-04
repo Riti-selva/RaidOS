@@ -118,7 +118,7 @@ export function JournalModal({ executionId, onClose }: { executionId: string; on
   useEffect(() => { api.journal(executionId).then(setData).catch(e => setError(errorMessage(e))) }, [executionId])
   const ex = data?.execution
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#2B2622]/30 p-6" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#1B2547]/30 p-6" onClick={onClose}>
       <div className="panel flex max-h-[88vh] w-full max-w-5xl flex-col bg-ink-900" onClick={e => e.stopPropagation()}>
         <div className="panel-head">
           <div>

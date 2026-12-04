@@ -181,11 +181,11 @@ function LootChart({ raids }: { raids: RunReport['raids'] }) {
       <svg viewBox={`0 0 ${W} ${H + 30}`} className="w-full min-w-[420px]" role="img" aria-label="Loot gained per raid">
         {[0.25, 0.5, 0.75, 1].map(f => (
           <g key={f}>
-            <line x1={pad} x2={W - 8} y1={H - (H - 20) * f} y2={H - (H - 20) * f} stroke="#EDE6D8" />
-            <text x={pad - 6} y={H - (H - 20) * f} textAnchor="end" dominantBaseline="central" fontSize={10} fill="#7A7066">{compactNumber(max * f)}</text>
+            <line x1={pad} x2={W - 8} y1={H - (H - 20) * f} y2={H - (H - 20) * f} stroke="#EEF4FF" />
+            <text x={pad - 6} y={H - (H - 20) * f} textAnchor="end" dominantBaseline="central" fontSize={10} fill="#56668F">{compactNumber(max * f)}</text>
           </g>
         ))}
-        <line x1={pad} x2={W - 8} y1={H} y2={H} stroke="#C7BDB0" />
+        <line x1={pad} x2={W - 8} y1={H} y2={H} stroke="#B9CCEC" />
         {raids.map((r, i) => {
           const x = pad + 10 + i * ((W - pad * 2) / raids.length)
           const gh = ((H - 20) * r.loot_gained.gold) / max
@@ -193,20 +193,20 @@ function LootChart({ raids }: { raids: RunReport['raids'] }) {
           return (
             <g key={r.raid}>
               <title>{`Raid ${r.raid}: ${compactNumber(r.loot_gained.gold)} gold, ${compactNumber(r.loot_gained.elixir)} elixir`}</title>
-              <rect x={x} y={H - gh} width={bw} height={gh} rx={3} fill="#D9A441">
+              <rect x={x} y={H - gh} width={bw} height={gh} rx={3} fill="#FFC21A">
                 <animate attributeName="height" from="0" to={gh} dur=".6s" fill="freeze" />
                 <animate attributeName="y" from={H} to={H - gh} dur=".6s" fill="freeze" />
               </rect>
-              <rect x={x} y={H - gh - eh} width={bw} height={eh} rx={3} fill="#9B6BB0" opacity={0.85}>
+              <rect x={x} y={H - gh - eh} width={bw} height={eh} rx={3} fill="#B05BFF" opacity={0.85}>
                 <animate attributeName="y" from={H} to={H - gh - eh} dur=".8s" fill="freeze" />
               </rect>
-              <text x={x + bw / 2} y={H + 14} textAnchor="middle" fontSize={10.5} fill="#615E57">R{r.raid}</text>
-              <text x={x + bw / 2} y={H + 26} textAnchor="middle" fontSize={10} fill="#D9A441">{'★'.repeat(r.stars)}</text>
+              <text x={x + bw / 2} y={H + 14} textAnchor="middle" fontSize={10.5} fill="#56668F">R{r.raid}</text>
+              <text x={x + bw / 2} y={H + 26} textAnchor="middle" fontSize={10} fill="#FFC21A">{'★'.repeat(r.stars)}</text>
             </g>
           )
         })}
       </svg>
-      <div className="mt-1 flex gap-4 text-[11.5px] text-slate-500"><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#D9A441]" />gold</span><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#9B6BB0]" />elixir</span></div>
+      <div className="mt-1 flex gap-4 text-[11.5px] text-slate-500"><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#FFC21A]" />gold</span><span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#B05BFF]" />elixir</span></div>
     </div>
   )
 }

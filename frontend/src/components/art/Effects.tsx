@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ExecutionDetail } from '../../types'
 import { compactNumber } from '../../utils/format'
 
-const COLORS = ['#C65D3B', '#D9A441', '#5E7D4A', '#8B5A3C', '#6A8A90', '#F0C85A']
+const COLORS = ['#FF7A00', '#FFC21A', '#2FB84F', '#8E5BFF', '#2F9BFF', '#FFD23F']
 
 interface Burst { id: number; pieces: number; big: boolean }
 interface Coin { id: number; text: string }

@@ -5,8 +5,8 @@
 import { useNavigate } from 'react-router-dom'
 
 const C = {
-  ink: '#2B2622', muted: '#7A7066', card: '#FBF8F2', border: '#DDD5C7', recessed: '#EDE6D8', strong: '#C7BDB0',
-  clay: '#C65D3B', claySoft: '#FFEDE8', moss: '#5E7D4A', mossSoft: '#EBF3E4', brick: '#A63D2F',
+  ink: '#1B2547', muted: '#56668F', card: '#FFFFFF', border: '#D4E2F7', recessed: '#EEF4FF', strong: '#B9CCEC',
+  clay: '#FF7A00', claySoft: '#FFF0E0', moss: '#2FB84F', mossSoft: '#E3F8E8', brick: '#FF4D61',
 }
 
 interface BoxProps {

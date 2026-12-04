@@ -61,10 +61,10 @@ export const SCENARIOS: Scenario[] = [
 ]
 
 export const GROUP_STYLE: Record<ScenarioGroup, { chip: string; bg: string; emoji: string }> = {
-  Connection: { chip: 'border-sky-400/40 bg-sky-900 text-sky-300', bg: 'bg-[#E8EFEE]', emoji: '📡' },
-  Device: { chip: 'border-violet-400/40 bg-violet-900 text-violet-300', bg: 'bg-[#F3E9E1]', emoji: '📱' },
-  Server: { chip: 'border-amber-400/50 bg-amber-950 text-amber-300', bg: 'bg-[#FDF4DF]', emoji: '🖥️' },
-  Game: { chip: 'border-emerald-400/40 bg-emerald-900 text-emerald-300', bg: 'bg-[#EBF3E4]', emoji: '🎮' },
+  Connection: { chip: 'border-sky-400/40 bg-sky-900 text-sky-300', bg: 'bg-[#E2F0FF]', emoji: '📡' },
+  Device: { chip: 'border-violet-400/40 bg-violet-900 text-violet-300', bg: 'bg-[#F0E9FF]', emoji: '📱' },
+  Server: { chip: 'border-amber-400/50 bg-amber-950 text-amber-300', bg: 'bg-[#FFF7D6]', emoji: '🖥️' },
+  Game: { chip: 'border-emerald-400/40 bg-emerald-900 text-emerald-300', bg: 'bg-[#E3F8E8]', emoji: '🎮' },
 }
 
 export function scenarioOf(type: string): Scenario | undefined {

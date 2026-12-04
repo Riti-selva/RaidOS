@@ -7,7 +7,7 @@ import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
 import type { AdapterInfo, DashboardStats, ExecutionSummary, Workflow } from '../types'
-import { Badge, Empty, Panel, Progress } from '../components/ui'
+import { Badge, CountUp, Empty, Panel, Progress } from '../components/ui'
 import ArchitectureDiagram from '../components/ArchitectureDiagram'
 import DemoChecklist from '../components/DemoChecklist'
 import GameScreen from '../components/GameScreen'
@@ -17,11 +17,11 @@ import { dateTimeOf, percent } from '../utils/format'
 
 function Stat({ emoji, label, value, hint, tone = 'text-slate-100' }: { emoji: string; label: string; value: React.ReactNode; hint?: string; tone?: string }) {
   return (
-    <div className="panel card-lift flex items-center gap-3 px-4 py-3.5">
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink-800 text-[26px]">{emoji}</span>
+    <div className="panel card-lift hover-wiggle flex items-center gap-3 px-4 py-3.5">
+      <span className="wiggle-target grid h-14 w-14 shrink-0 place-items-center rounded-2xl border-2 border-b-4 border-ink-700 bg-ink-800 text-[28px]">{emoji}</span>
       <div className="min-w-0">
         <div className="label">{label}</div>
-        <div className={`font-display text-[26px] font-bold leading-tight tabular-nums ${tone}`}>{value}</div>
+        <div className={`font-display text-[28px] leading-tight tabular-nums ${tone}`}>{typeof value === 'number' ? <CountUp value={value} /> : value}</div>
         {hint && <div className="truncate text-[11.5px] text-slate-500">{hint}</div>}
       </div>
     </div>
@@ -114,7 +114,7 @@ export default function Dashboard() {
           )}
         </Panel>
         <div className="xl:col-span-2">
-          <div className="overflow-hidden rounded-2xl border border-ink-700 bg-[#2B2622] p-1.5 shadow-paper">
+          <div className="overflow-hidden rounded-2xl border border-ink-700 bg-[#1B2547] p-1.5 shadow-paper">
             {stats && <GameScreen sim={live?.simulator ?? stats.simulator} />}
           </div>
         </div>

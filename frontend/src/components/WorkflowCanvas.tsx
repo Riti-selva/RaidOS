@@ -12,7 +12,7 @@ export function edgeLabel(handle?: string | null) {
 /** Plan B edges are drawn dashed in clay so alternative paths stand out. */
 export function edgeStyle(handle?: string | null): Partial<Edge> {
   return handle === 'fallback'
-    ? { style: { stroke: '#C65D3B', strokeWidth: 1.8, strokeDasharray: '6 4' }, labelStyle: { fill: '#9F4021', fontWeight: 700 }, zIndex: 1 }
+    ? { style: { stroke: '#FF7A00', strokeWidth: 1.8, strokeDasharray: '6 4' }, labelStyle: { fill: '#D85C00', fontWeight: 700 }, zIndex: 1 }
     : {}
 }
 
@@ -39,7 +39,7 @@ export default function WorkflowCanvas({ graph, currentKey, steps, height = 360 
       <ReactFlowProvider>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView proOptions={{ hideAttribution: true }}
           nodesConnectable={false} elementsSelectable={false} panOnScroll minZoom={0.3} colorMode="light">
-          <Background color="#D4CBBC" gap={20} size={1.4} />
+          <Background color="#C9DBF5" gap={20} size={1.4} />
           <Controls showInteractive={false} />
         </ReactFlow>
       </ReactFlowProvider>

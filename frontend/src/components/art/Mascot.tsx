@@ -8,35 +8,35 @@ export default function Mascot({ mood = 'happy', size = 96, bob = true }: { mood
     <svg viewBox="0 0 120 130" width={size} height={size * 130 / 120} role="img" aria-label={`Raidy the mascot, ${mood}`}
       className={bob ? 'raidy-bob' : undefined} style={{ overflow: 'visible' }}>
       {/* shadow */}
-      <ellipse cx="60" cy="124" rx="30" ry="5" fill="#2B2622" opacity=".12" />
+      <ellipse cx="60" cy="124" rx="30" ry="5" fill="#1B2547" opacity=".12" />
       {/* antenna + flag */}
-      <line x1="60" y1="14" x2="60" y2="30" stroke="#2B2622" strokeWidth="3" strokeLinecap="round" />
-      <path d="M60 14 L80 19 L60 25 Z" fill="#D9A441" stroke="#2B2622" strokeWidth="2" strokeLinejoin="round">
+      <line x1="60" y1="14" x2="60" y2="30" stroke="#1B2547" strokeWidth="3" strokeLinecap="round" />
+      <path d="M60 14 L80 19 L60 25 Z" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" strokeLinejoin="round">
         <animateTransform attributeName="transform" type="skewY" values="0;-6;0" dur="1.6s" repeatCount="indefinite" />
       </path>
       {/* arms */}
-      <g stroke="#2B2622" strokeWidth="3" strokeLinecap="round" fill="#C65D3B">
+      <g stroke="#1B2547" strokeWidth="3" strokeLinecap="round" fill="#FF7A00">
         {armsUp
           ? <><path d="M30 86 L14 58" fill="none" /><circle cx="13" cy="55" r="6" /><path d="M90 86 L106 58" fill="none" /><circle cx="107" cy="55" r="6" /></>
           : <><path d="M30 88 L16 102" fill="none" /><circle cx="14" cy="104" r="6" /><path d="M90 88 L104 102" fill="none" /><circle cx="106" cy="104" r="6" /></>}
       </g>
       {/* body */}
-      <rect x="32" y="76" width="56" height="40" rx="12" fill="#FBF8F2" stroke="#2B2622" strokeWidth="3" />
-      <path d="M60 84 l10 4 v8 c0 7 -5 11 -10 13 c-5 -2 -10 -6 -10 -13 v-8 z" fill="#5E7D4A" stroke="#2B2622" strokeWidth="2" />
-      <path d="M55 96 l4 4 l7 -8" fill="none" stroke="#FBF8F2" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="32" y="76" width="56" height="40" rx="12" fill="#FFFFFF" stroke="#1B2547" strokeWidth="3" />
+      <path d="M60 84 l10 4 v8 c0 7 -5 11 -10 13 c-5 -2 -10 -6 -10 -13 v-8 z" fill="#2FB84F" stroke="#1B2547" strokeWidth="2" />
+      <path d="M55 96 l4 4 l7 -8" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
       {/* head / helmet */}
-      <rect x="22" y="28" width="76" height="54" rx="22" fill="#C65D3B" stroke="#2B2622" strokeWidth="3" />
-      <rect x="31" y="40" width="58" height="32" rx="14" fill="#2B2622" />
-      <circle cx="28" cy="62" r="4" fill="#D9A441" stroke="#2B2622" strokeWidth="2" />
-      <circle cx="92" cy="62" r="4" fill="#D9A441" stroke="#2B2622" strokeWidth="2" />
+      <rect x="22" y="28" width="76" height="54" rx="22" fill="#FF7A00" stroke="#1B2547" strokeWidth="3" />
+      <rect x="31" y="40" width="58" height="32" rx="14" fill="#1B2547" />
+      <circle cx="28" cy="62" r="4" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" />
+      <circle cx="92" cy="62" r="4" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" />
       {/* face by mood */}
       <Face mood={mood} />
       {/* extras */}
-      {mood === 'worried' && <path d="M93 38 q4 7 0 10 q-4 -3 0 -10 z" fill="#8FC1D9" stroke="#2B2622" strokeWidth="1.5" />}
-      {mood === 'alert' && <g><rect x="101" y="18" width="7" height="18" rx="3" fill="#A63D2F" /><circle cx="104.5" cy="42" r="3.5" fill="#A63D2F" /></g>}
-      {mood === 'thinking' && <g fill="#7A7066"><circle cx="100" cy="30" r="3" /><circle cx="107" cy="22" r="4" /><circle cx="114" cy="12" r="5" /></g>}
-      {mood === 'sleeping' && <g fontFamily="Fraunces, Georgia, serif" fontWeight="700" fill="#7A7066"><text x="96" y="30" fontSize="14">z</text><text x="104" y="18" fontSize="18">Z</text></g>}
-      {mood === 'celebrate' && <g fill="#D9A441" stroke="#2B2622" strokeWidth="1.2">
+      {mood === 'worried' && <path d="M93 38 q4 7 0 10 q-4 -3 0 -10 z" fill="#7FD0FF" stroke="#1B2547" strokeWidth="1.5" />}
+      {mood === 'alert' && <g><rect x="101" y="18" width="7" height="18" rx="3" fill="#FF4D61" /><circle cx="104.5" cy="42" r="3.5" fill="#FF4D61" /></g>}
+      {mood === 'thinking' && <g fill="#56668F"><circle cx="100" cy="30" r="3" /><circle cx="107" cy="22" r="4" /><circle cx="114" cy="12" r="5" /></g>}
+      {mood === 'sleeping' && <g fontFamily="Fraunces, Georgia, serif" fontWeight="700" fill="#56668F"><text x="96" y="30" fontSize="14">z</text><text x="104" y="18" fontSize="18">Z</text></g>}
+      {mood === 'celebrate' && <g fill="#FFC21A" stroke="#1B2547" strokeWidth="1.2">
         <path d="M10 30 l3 6 l6 1 l-5 4 l1 6 l-5 -3 l-5 3 l1 -6 l-5 -4 l6 -1 z" />
         <path d="M108 26 l2.5 5 l5 1 l-4 3 l1 5 l-4.5 -2.5 l-4.5 2.5 l1 -5 l-4 -3 l5 -1 z" />
       </g>}
@@ -45,7 +45,7 @@ export default function Mascot({ mood = 'happy', size = 96, bob = true }: { mood
 }
 
 function Face({ mood }: { mood: Mood }) {
-  const eye = '#FBF8F2'
+  const eye = '#FFFFFF'
   switch (mood) {
     case 'sleeping':
       return <g stroke={eye} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M42 56 q6 4 12 0" /><path d="M66 56 q6 4 12 0" /></g>
@@ -57,7 +57,7 @@ function Face({ mood }: { mood: Mood }) {
       </g>
     case 'alert':
       return <g><circle cx="48" cy="55" r="6.5" fill={eye} /><circle cx="72" cy="55" r="6.5" fill={eye} />
-        <circle cx="48" cy="55" r="2.5" fill="#2B2622" /><circle cx="72" cy="55" r="2.5" fill="#2B2622" />
+        <circle cx="48" cy="55" r="2.5" fill="#1B2547" /><circle cx="72" cy="55" r="2.5" fill="#1B2547" />
         <rect x="55" y="64" width="10" height="4" rx="2" fill={eye} /></g>
     case 'thinking':
       return <g><path d="M42 55 h12" stroke={eye} strokeWidth="3.5" strokeLinecap="round" /><circle cx="72" cy="55" r="5" fill={eye} />
