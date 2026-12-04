@@ -20,7 +20,7 @@ export default function DemoChecklist({ live, stats }: { live: ExecutionDetail |
     { title: 'Cut the connection mid-battle', detail: 'Live Run → Demo controls → Disconnect during a battle', done: disconnected, to: '/monitor', cta: 'Live Run' },
     { title: 'Reconnect and watch the decision', detail: 'Recovery → Reconnect: same battle resumed, not redeployed', done: reconnected, to: '/sessions', cta: 'Recovery' },
     { title: 'Check nothing was repeated', detail: 'Simulator panel: deployments = battles', done: reconnected && !!sim && sim.deploy_count === sim.battle_counter, to: '/monitor', cta: 'Live Run' },
-    { title: 'Run the full chaos suite', detail: '11 failure scenarios, pass/fail report', done: (stats?.chaos_tests_total ?? 0) >= 11, to: '/chaos', cta: 'Chaos Lab' },
+    { title: 'Run the full chaos suite', detail: '13 failure scenarios, pass/fail report', done: (stats?.chaos_tests_total ?? 0) >= 13, to: '/chaos', cta: 'Chaos Lab' },
     { title: 'Open the recovery report', detail: 'Journal → Journal button → Recovery report tab', done: false, to: '/history', cta: 'Journal' },
   ]
   const count = steps.filter(s => s.done).length

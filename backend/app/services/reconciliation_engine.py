@@ -43,6 +43,12 @@ def gather_facts(db: Session, execution: WorkflowExecution, sim: Simulator):
     if step is not None and step.action == OBSERVE_ONLY:
         has_action = False
 
+    # A step closed by a Plan B reroute was proven not applied and the cursor
+    # already moved on: there is nothing to recover for it.
+    from app.services.fallback_engine import is_rerouted
+    if is_rerouted(step):
+        step, evidence, node_type, has_action = None, None, None, False
+
     verification_ok = False
     if step is not None and node_type:
         verification_ok, _ = verify(node_type, snapshot, evidence)
@@ -50,7 +56,7 @@ def gather_facts(db: Session, execution: WorkflowExecution, sim: Simulator):
     facts = ReconciliationFacts(
         node_type=node_type,
         has_simulator_action=has_action,
-        retry_policy=contract.retry_policy.value if contract else "SAFE",
+        retry_policy=contract.retry_policy.value if (contract and step) else "SAFE",
         journal_status=step.status if step else None,
         attempts=step.attempts if step else 0,
         verify_attempts=step.verify_attempts if step else 0,

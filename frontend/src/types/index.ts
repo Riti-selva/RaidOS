@@ -1,7 +1,7 @@
 // Shared TypeScript types that mirror the backend JSON responses.
 
 export type StepStatus = 'PENDING' | 'STARTED' | 'COMPLETED' | 'VERIFIED' | 'FAILED' | 'UNKNOWN'
-export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE'
+export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE' | 'REROUTE'
 
 export interface NodeConfig {
   [key: string]: string | number | boolean | undefined

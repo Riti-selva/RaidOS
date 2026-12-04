@@ -18,6 +18,8 @@ export function toneOf(value: string | null | undefined): keyof typeof TONES {
     case 'VERIFIED': case 'COMPLETED': case 'CONNECTED': case 'RESUME': case 'COMPLETE': case 'RECOVERED':
     case 'ACTIVE': case 'ONLINE': case 'PASSED':
       return 'green'
+    case 'REROUTE':
+      return 'violet'
     case 'RUNNING': case 'STARTED': case 'RECOVERING': case 'RECONNECTING': case 'RECONCILING':
       return 'blue'
     case 'VERIFY': case 'RETRY': case 'PAUSED': case 'WAITING_RECONNECT': case 'WAITING_FOR_CONNECTION':

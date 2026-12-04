@@ -5,7 +5,15 @@ import { nodeTypes } from '../nodes/RaidNode'
 import type { Graph, JournalStep, RaidNodeData } from '../types'
 
 export function edgeLabel(handle?: string | null) {
+  if (handle === 'fallback') return 'PLAN B'
   return handle ? handle.toUpperCase() : undefined
+}
+
+/** Plan B edges are drawn dashed in clay so alternative paths stand out. */
+export function edgeStyle(handle?: string | null): Partial<Edge> {
+  return handle === 'fallback'
+    ? { style: { stroke: '#C65D3B', strokeWidth: 1.8, strokeDasharray: '6 4' }, labelStyle: { fill: '#9F4021', fontWeight: 700 }, zIndex: 1 }
+    : {}
 }
 
 export default function WorkflowCanvas({ graph, currentKey, steps, height = 360 }: {
@@ -21,7 +29,7 @@ export default function WorkflowCanvas({ graph, currentKey, steps, height = 360 
       data: { ...n.data, runtimeStatus: (n.id === currentKey ? 'ACTIVE' : latest.get(n.id)) as RaidNodeData['runtimeStatus'] },
     }))
     const edges: Edge[] = graph.edges.map(e => ({
-      ...e, label: edgeLabel(e.sourceHandle), animated: e.source === currentKey,
+      ...e, label: edgeLabel(e.sourceHandle), ...edgeStyle(e.sourceHandle), animated: e.source === currentKey && e.sourceHandle !== 'fallback',
     }))
     return { nodes, edges }
   }, [graph, currentKey, steps])

@@ -68,6 +68,8 @@ def _default_state(sim_id: str, seed: int) -> dict:
         "popup": None,
         "prev_state": None,
         "forced_low_loot": 0,
+        "forced_mediocre_loot": 0,
+        "reject_next": None,          # chaos: reject the next <action> without applying it
         "delay_next_response": False,
         "pending_observations": 0,
         "event_seq": 0,
@@ -143,7 +145,8 @@ class Simulator:
             "battle_counter": d["battle_counter"],
             "deploy_count": d["deploy_count"],
             "response_pending": d["pending_observations"] > 0,
-            "forced_low_loot": d["forced_low_loot"],
+            "forced_low_loot": d["forced_low_loot"] + d.get("forced_mediocre_loot", 0),
+            "reject_next": (d.get("reject_next") or {}).get("action"),
             "delay_next_response": d["delay_next_response"],
             "recent_events": d["events"][-15:],
         }
@@ -211,6 +214,11 @@ class Simulator:
         if d["forced_low_loot"] > 0:
             d["forced_low_loot"] -= 1
             gold, elixir = rng.randint(80_000, 200_000), rng.randint(80_000, 200_000)
+        elif d.get("forced_mediocre_loot", 0) > 0:
+            # "dry spell": decent but below the 800K target (690K - 780K total)
+            d["forced_mediocre_loot"] -= 1
+            gold = rng.randint(345_000, 390_000)
+            elixir = rng.randint(345_000, 390_000)
         else:
             gold, elixir = rng.randint(200_000, 750_000), rng.randint(200_000, 750_000)
         dark = rng.randint(1_000, 8_000)
@@ -262,6 +270,18 @@ class Simulator:
             return self._dismiss_popup(d, idempotency_key)
         if d["popup"]:
             raise SimulatorError(SimulatorError.POPUP_BLOCKING, f"popup on screen: {d['popup']}")
+
+        reject = d.get("reject_next")
+        if reject and reject.get("action") == action:
+            # Chaos: the server refuses the action and NOTHING is applied
+            # (e.g. the match expired). The base is gone, back to army-ready.
+            d["reject_next"] = None
+            if action == "deploy_troops":
+                d["state"] = SimState.ARMY_READY.value
+                d["loot"] = None
+            self._record(d, "action_rejected", None, {"action": action, "reason": reject["reason"]})
+            self._save(d)
+            raise SimulatorError(SimulatorError.INVALID_STATE, reject["reason"])
 
         allowed = self.ACTION_PRECONDITIONS.get(action)
         if allowed is None:
@@ -371,6 +391,18 @@ class Simulator:
         self._save(d)
         return self._snapshot(d)
 
+    def reject_next(self, action: str = "deploy_troops", reason: str = "Match expired - the base is no longer available") -> dict:
+        d = self._load()
+        d["reject_next"] = {"action": action, "reason": reason}
+        self._save(d)
+        return self._snapshot(d)
+
+    def force_mediocre_loot(self, count: int = 8) -> dict:
+        d = self._load()
+        d["forced_mediocre_loot"] = max(0, count)
+        self._save(d)
+        return self._snapshot(d)
+
     def force_low_loot(self, count: int = 2) -> dict:
         d = self._load()
         d["forced_low_loot"] = max(0, count)
@@ -408,6 +440,8 @@ class Simulator:
             "network_up": lambda: self.set_network(True),
             "popup": self.inject_popup,
             "low_loot": lambda: self.force_low_loot(2),
+            "reject_deploy": lambda: self.reject_next("deploy_troops"),
+            "dry_spell": lambda: self.force_mediocre_loot(8),
             "delay_response": self.delay_next_response,
             "advance_time": self.advance_time,
         }

@@ -4,7 +4,7 @@
 
 RaidOS is a visual workflow automation platform for raid routines (*check army → search → check loot → deploy → record → return home → retrain → manage resources → repeat*). It is built to **recover correctly from failures**: internet drops, backend crashes, worker interruptions, popups, delayed responses, low loot, unknown and conflicting state.
 
-**After a failure, RaidOS never blindly replays an action.** It checks its execution journal, observes the simulator's current state, compares the two, and then decides to **RESUME**, **VERIFY**, **RETRY**, **PAUSE** or **COMPLETE**.
+**After a failure, RaidOS never blindly replays an action.** It checks its execution journal, observes the simulator's current state, compares the two, and then decides to **RESUME**, **VERIFY**, **RETRY**, **PAUSE** or **COMPLETE**. When a step fails in a way that provably changed nothing, it takes the step's **Plan B** (**REROUTE**) instead of stopping.
 
 ## Features
 
@@ -12,12 +12,14 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Idempotency keys.** One key per logical action. Retries reuse the same key, and the simulator's record of each key is the proof of what happened.
 - **Dual-state reconciliation.** The *intended* step contract, the *journal*, and the *observed* simulator state are compared to reach one of 5 decisions.
 - **Session Continuity Manager.** Disconnect → stop actions → persist → wait → inspect the real session. Case 1 ACTIVE (resume the same battle), case 2 ENDED (record the verified result), case 3 UNKNOWN (pause for manual verification).
+- **Plan B (alternative moves).** Each action node has an *If this step fails* policy: pause, take a Plan B branch, or skip. A rejected deployment automatically searches for another base, and the loot threshold adapts during a dry spell. Plan B is only used when the failure provably changed nothing.
+- **Illustrated game screen and decision animation.** The simulator is drawn as a village, search, battle and results scene, and every recovery decision animates its three sources of truth.
 - **Workflow Fixate.** Every save is a new immutable version, and running executions stay pinned to the version they started with.
 - **Crash-safe persistence.** SQLite in WAL mode with `synchronous=FULL`, transactions around every journal update, and startup recovery after a restart.
 - **Six pages (Field Journal design).** Overview (with a guided demo and live architecture diagram), Workflows (React Flow builder, 12 node types, branches, repeat count, versions, Fixate & Run), Live Run (raid timeline, loot strip, journal with proofs), Recovery, Journal, Chaos Lab.
 - **Live updates** over WebSockets after every step.
 - **Demo controls**, clearly labelled: *Disconnect during a battle*, crash & restart, popups, low loot, and the 3 session cases, so judges can trigger failures on purpose.
-- **Chaos Replay Lab.** 8 failure types plus the 3 session cases, deterministic replays, live injection, and a test report.
+- **Chaos Replay Lab.** 10 failure types (including deployment rejected and dry spell) plus the 3 session cases, deterministic replays, live injection, and a test report.
 - **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
 
 ## Project structure
@@ -41,13 +43,14 @@ raidos/
 │   │   │   ├── proof_engine.py          step contracts + verification rules
 │   │   │   ├── reconciliation_engine.py gathers the 3 sources, applies decisions
 │   │   │   ├── recovery_engine.py       pure decision rules (well tested)
+│   │   │   ├── fallback_engine.py       Plan B: reroute / skip safely proven failures
 │   │   │   ├── session_manager.py       Session Continuity Manager
 │   │   │   ├── step_effects.py          VERIFIED + cursor move in one transaction
 │   │   │   ├── safety_manager.py        limits, confirmations, emergency stop
 │   │   │   ├── chaos_engine.py          deterministic replays + live injection
 │   │   │   ├── journal.py / serializers.py / runner.py
 │   │   └── websocket/manager.py
-│   ├── tests/                   35 pytest tests
+│   ├── tests/                   43 pytest tests
 │   └── requirements.txt
 ├── frontend/                    React · TypeScript · Vite · Tailwind · React Flow
 │   └── src/ pages/ components/ nodes/ context/ hooks/ services/ types/ utils/

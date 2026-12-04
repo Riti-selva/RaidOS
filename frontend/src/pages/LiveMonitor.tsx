@@ -13,6 +13,7 @@ import SimulatorPanel from '../components/SimulatorPanel'
 import WorkflowCanvas from '../components/WorkflowCanvas'
 import { LogView, RecoveryList, StepTable } from '../components/Journal'
 import { RaidTimeline, LootStrip } from '../components/RaidTimeline'
+import DecisionExplainer from '../components/DecisionExplainer'
 import { timeOf } from '../utils/format'
 
 export default function LiveMonitor() {
@@ -42,6 +43,9 @@ export default function LiveMonitor() {
   // "Disconnect at next battle": fire the network failure the moment a battle starts,
   // so the main demo (disconnect mid-battle) lands at the right time every time.
   const [armed, setArmed] = useState(false)
+  // Show the decision animation for 45 s after any recovery decision (not plain disconnects).
+  const latestEvent = live?.recovery_events.find(e => e.trigger !== 'network_disconnect')
+  const recent = latestEvent && latestEvent.created_at && Date.now() - new Date(latestEvent.created_at).getTime() < 45000 ? latestEvent : undefined
   const simState = live?.simulator.state
   useEffect(() => {
     if (!armed || simState !== 'BATTLE_ACTIVE' || !id) return
@@ -104,6 +108,12 @@ export default function LiveMonitor() {
             </Banner>
           )}
 
+          {recent && (
+            <Panel title="RaidOS just recovered" icon={<ShieldAlert size={15} />} className="mb-4"
+              actions={<Link to="/sessions" className="text-[12px] font-medium text-indigo-300 hover:underline">Details on Recovery →</Link>}>
+              <DecisionExplainer key={recent.id} event={recent} compact />
+            </Panel>
+          )}
           <LootStrip live={live} />
 
           {/* Mockup layout: emulator screen + "Right now" on the left, raid timeline on the right */}

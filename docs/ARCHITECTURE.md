@@ -52,9 +52,30 @@ Inputs: the intended contract, the journal step, and the observed simulator stat
 6. In flight + evidence found + verified → **COMPLETE** (mark verified, **not re-sent**)
 7. In flight + evidence but contradicting observation → VERIFY, then **PAUSE**
 8. In flight + no evidence + precondition still true + attempts left → **RETRY** with the same key
+
+A sixth decision, **REROUTE**, comes from the fallback engine (see Plan B below), not from reconciliation.
 9. Anything else (journal says COMPLETED but no evidence, state moved, retry limit) → **PAUSE**
 
 The engine never re-sends an in-flight step itself. Every STARTED/COMPLETED/UNKNOWN step goes through `reconcile()` first.
+
+## Plan B: alternative moves (`fallback_engine.py`)
+
+Pausing is always safe, but an automation that stops at every hiccup is not useful. Each action node declares **what to do if it fails**:
+
+| `on_failure` | Alternative move |
+|---|---|
+| `pause` (default) | stop and ask a person |
+| `fallback` | follow the node's **Plan B** branch (edge with `sourceHandle: "fallback"`, drawn dashed on the canvas) |
+| `skip` | continue with the normal next node (non-critical steps only) |
+
+**The safety rule:** Plan B is only taken when the failure is *proven* not to have changed the game: a failed precondition (nothing sent), a safety limit (nothing sent), or a synchronous rejection by the simulator (nothing applied). Uncertain failures (timeouts, disconnects, conflicts) never reroute; they go through reconciliation (VERIFY / PAUSE). The decision is recorded as **REROUTE**. The rerouted step is closed as FAILED with `rerouted_to`, so crash recovery knows there is nothing pending and never resends it. A limit of 5 reroutes per raid prevents endless loops; after that RaidOS asks a person.
+
+The sample workflow uses:
+- **Execute Deployment → Plan B → Search Match**: if the match expired and the deploy was rejected, find another base.
+- **Manage Resources → skip**: an upgrade failing does not stop the raid routine.
+- **Adaptive threshold** on the loot condition: after 4 searches in one raid, lower the 800K bar by 5% per search, never below 650K, so a dry spell does not search forever.
+
+Sensitive operations (simulated gem spending) are never rerouted; they always wait for a person.
 
 ## Session Continuity (`session_manager.py`)
 

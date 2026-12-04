@@ -18,8 +18,11 @@ export function validateGraph(nodes: MinimalNode[], edges: MinimalEdge[]): strin
       for (const h of spec.handles) {
         if (!out.some(e => e.sourceHandle === h.id)) errors.push(`"${n.id}" is missing its ${h.id} branch`)
       }
-    } else if (spec.hasOutput && out.length === 0) {
+    } else if (spec.hasOutput && !out.some(e => e.sourceHandle !== 'fallback')) {
       errors.push(`"${n.id}" has no outgoing connection`)
+    }
+    if (n.data.config?.on_failure === 'fallback' && !out.some(e => e.sourceHandle === 'fallback')) {
+      errors.push(`"${n.id}" uses Plan B but its orange Plan B handle is not connected`)
     }
     if (n.data.nodeType === 'repeat') {
       const count = Number(n.data.config?.count)

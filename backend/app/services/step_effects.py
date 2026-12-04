@@ -51,7 +51,7 @@ def finalize_verified_step(
     elif t == "check_loot":
         execution.set_context(loot=(snapshot or {}).get("loot"))
     elif t == "condition":
-        ok, text = evaluate_condition(config, execution.context)
+        ok, text = evaluate_condition(config, execution.context, execution.search_count)
         handle = "true" if ok else "false"
         step.evidence_json = json.dumps({"verification": text, "branch": handle})
         journal.log(db, execution.id, f"Condition: {text} -> branch '{handle}'")

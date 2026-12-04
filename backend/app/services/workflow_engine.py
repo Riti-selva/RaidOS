@@ -8,6 +8,7 @@ A workflow graph uses the same shape as React Flow:
 Branching nodes use named handles:
   condition -> "true" / "false"
   repeat    -> "loop" / "done"
+  any action node -> optional "fallback" (its Plan B, see fallback_engine.py)
 
 WORKFLOW FIXATE (versioning): every save creates a NEW immutable
 WorkflowVersion. An execution stores the version id it started with and only
@@ -53,13 +54,17 @@ def sample_graph(raids: int = 10) -> dict:
         _node("search", "search_match", "Search Match", 440, 160),
         _node("check_loot", "check_loot", "Check Loot", 660, 160),
         _node("loot_ok", "condition", "Loot ≥ 800K?", 880, 160,
-              {"field": "loot_total", "operator": ">=", "value": 800000}),
-        _node("deploy", "execute_deployment", "Execute Deployment", 1120, 40, {"strategy": "balanced"}),
+              {"field": "loot_total", "operator": ">=", "value": 800000,
+               # Adaptive threshold: after 4 searches in one raid, lower the bar
+               # by 5% per extra search, never below 650K.
+               "adaptive": True, "relax_after": 4, "relax_pct": 5, "floor": 650000}),
+        _node("deploy", "execute_deployment", "Execute Deployment", 1120, 40,
+              {"strategy": "balanced", "on_failure": "fallback"}),
         _node("record", "record_result", "Record Result", 1360, 40),
         _node("home", "return_home", "Return Home", 1360, 260),
         _node("retrain", "retrain_army", "Retrain Army", 1120, 380),
         _node("resources", "manage_resources", "Manage Resources", 880, 420,
-              {"upgrade": "gold_storage", "spend_gold": 50000, "spend_gems": 0}),
+              {"upgrade": "gold_storage", "spend_gold": 50000, "spend_gems": 0, "on_failure": "skip"}),
         _node("repeat", "repeat", "Repeat x10", 660, 420, {"count": raids}),
         _node("end", "end", "End", 440, 520),
     ]
@@ -71,6 +76,7 @@ def sample_graph(raids: int = 10) -> dict:
         _edge("loot_ok", "deploy", "true"),
         _edge("loot_ok", "search", "false"),  # low loot -> search again
         _edge("deploy", "record"),
+        _edge("deploy", "search", "fallback"),  # Plan B: match expired -> find another base
         _edge("record", "home"),
         _edge("home", "retrain"),
         _edge("retrain", "resources"),
@@ -129,6 +135,12 @@ def validate_graph(graph: dict) -> None:
                 raise ValueError("Repeat count must be a whole number")
             if not 1 <= count <= settings.max_raids:
                 raise ValueError(f"Repeat count must be between 1 and {settings.max_raids} (safety limit)")
+        policy = cfg.get("on_failure", "pause")
+        if policy not in ("pause", "fallback", "skip"):
+            raise ValueError("on_failure must be pause, fallback or skip")
+        if policy == "fallback" and not any(
+                e.get("source") == n.get("id") and e.get("sourceHandle") == "fallback" for e in edges):
+            raise ValueError(f"'{(n.get('data') or {}).get('label', n.get('id'))}' uses Plan B but has no Plan B connection")
         if t == "manage_resources":
             if int(cfg.get("spend_gold", 0) or 0) < 0 or int(cfg.get("spend_gems", 0) or 0) < 0:
                 raise ValueError("Resource spending cannot be negative")
@@ -170,17 +182,36 @@ def total_raids(graph: dict) -> int:
     return 1
 
 
-def evaluate_condition(config: dict, context: dict) -> tuple[bool, str]:
+def adaptive_target(config: dict, searches: int) -> tuple[float, bool]:
+    """
+    Automation for dry spells: if no good base turns up after `relax_after`
+    searches, lower the threshold step by step (never below `floor`).
+    Returns (threshold to use, whether it was relaxed).
+    """
+    target = float(config.get("value", 0))
+    if not config.get("adaptive"):
+        return target, False
+    relax_after = int(config.get("relax_after", 4))
+    if searches < relax_after:
+        return target, False
+    steps = searches - relax_after + 1
+    relaxed = target * (1 - float(config.get("relax_pct", 5)) / 100 * steps)
+    floor = float(config.get("floor", target))
+    return max(floor, relaxed), True
+
+
+def evaluate_condition(config: dict, context: dict, searches: int = 0) -> tuple[bool, str]:
     field_name = config.get("field", "loot_total")
     op = config.get("operator", ">=")
-    target = float(config.get("value", 0))
+    target, relaxed = adaptive_target(config, searches)
     loot = context.get("loot") or {}
     actual = float(loot.get("total" if field_name == "loot_total" else field_name, 0))
     result = {
         ">=": actual >= target, ">": actual > target, "<=": actual <= target,
         "<": actual < target, "==": actual == target,
     }[op]
-    return result, f"{field_name} {actual:,.0f} {op} {target:,.0f} -> {result}"
+    note = f" (adaptive: relaxed from {float(config.get('value', 0)):,.0f} after {searches} searches)" if relaxed else ""
+    return result, f"{field_name} {actual:,.0f} {op} {target:,.0f}{note} -> {result}"
 
 
 # ---------------------------------------------------------------- persistence
@@ -231,9 +262,21 @@ def save_new_version(db: Session, wf: Workflow, graph: dict, name=None, descript
     return version
 
 
+def has_plan_b(graph: dict) -> bool:
+    return any(e.get("sourceHandle") == "fallback" for e in graph.get("edges", []))
+
+
+def upgrade_if_needed(db: Session, wf: Workflow, raids: int) -> None:
+    """Older databases have the sample without Plan B: save the new graph as a new version."""
+    current = db.get(WorkflowVersion, wf.current_version_id)
+    if current is not None and not has_plan_b(current.graph):
+        save_new_version(db, wf, sample_graph(raids))
+
+
 def ensure_sample_workflow(db: Session) -> Workflow:
     existing = db.scalar(select(Workflow).where(Workflow.is_sample.is_(True)))
     if existing:
+        upgrade_if_needed(db, existing, 10)
         return existing
     return create_workflow(
         db,

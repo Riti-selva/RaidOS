@@ -25,7 +25,7 @@ const RUNTIME_RING: Record<string, string> = {
 function summary(d: RaidNodeData): string | null {
   const c = d.config ?? {}
   switch (d.nodeType) {
-    case 'condition': return `${c.field === 'loot_total' ? 'loot' : c.field} ${c.operator} ${compactNumber(Number(c.value))}`
+    case 'condition': return `${c.field === 'loot_total' ? 'loot' : c.field} ${c.operator} ${compactNumber(Number(c.value))}${c.adaptive ? ' · adaptive' : ''}`
     case 'repeat': return `${c.count} raids`
     case 'execute_deployment': return `strategy: ${c.strategy ?? 'balanced'}`
     case 'manage_resources': return `${compactNumber(Number(c.spend_gold ?? 0))} gold${Number(c.spend_gems) > 0 ? ` · ${c.spend_gems} gems ⚠` : ''}`
@@ -51,7 +51,16 @@ function RaidNode({ data, selected }: NodeProps) {
           <div className="truncate text-[10.5px] text-slate-500">{info ?? spec.label}</div>
         </div>
       </div>
-      {spec.sensitive && <div className="border-t border-ink-700 px-3 py-1 text-[10px] text-amber-300/80">proof-checked · never repeated</div>}
+      {spec.sensitive && <div className="border-t border-ink-700 px-3 py-1 text-[10px] text-amber-300">proof-checked · never repeated</div>}
+      {spec.canFallback && d.config?.on_failure === 'fallback' && (
+        <div className="relative flex justify-end border-t border-dashed border-clay/50 px-3 py-1 text-[10px] font-bold tracking-wide text-indigo-300">
+          PLAN B if it fails
+          <Handle id="fallback" type="source" position={Position.Bottom} className="!bg-clay" style={{ left: 'auto', right: 14, bottom: -6 }} />
+        </div>
+      )}
+      {spec.canFallback && d.config?.on_failure === 'skip' && (
+        <div className="border-t border-ink-700 px-3 py-1 text-right text-[10px] text-slate-500">skipped if it fails</div>
+      )}
       {spec.hasOutput && <Handle type="source" position={Position.Right} className="!bg-indigo-400" />}
       {spec.handles && (
         <div className="flex justify-between border-t border-ink-700 px-3 py-1.5 text-[10px] font-semibold">

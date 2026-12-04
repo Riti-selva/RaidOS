@@ -22,6 +22,17 @@ Total time: about 6 minutes. Start the backend and frontend first (see README), 
 8. Back on **Live Run**: the same battle finishes. The simulator footer shows **Deployments = Battles**, so nothing was repeated.
 9. **Journal** → **Journal** button on the run → **Recovery report** tab lists the disconnect and the decision.
 
+## Plan B: what happens when an action fails?
+
+Judges will ask this. Show it in about 30 seconds:
+
+1. On **Workflows**, point at the dashed **PLAN B** line from *Execute Deployment* back to *Search Match*, and select the node to show **"If this step fails: Take Plan B"**.
+2. On **Live Run**, in the simulator panel's demo triggers, click **Reject next deploy**.
+3. When the next deployment happens, the server rejects it ("match expired"). The **RaidOS just recovered** panel animates: Intended → Journal (FAILED) → Simulator (proven not applied) → **REROUTE**. RaidOS searches for another base and the raid continues.
+4. Explain the rule: *Plan B only when the failure is proven not to have changed the game. If it's uncertain, RaidOS verifies or pauses instead.*
+
+Bonus: click **Dry spell**. The next bases sit just under 800K, and the log shows the threshold adapting (*"relaxed from 800,000 after 5 searches"*) instead of searching forever.
+
 ## The other two cases (Recovery → Try it yourself)
 
 Each **Run** button takes about 1 second and always gives the same result on a separate simulator.
@@ -41,7 +52,7 @@ Live version: disconnect, click **ended** or **unknown**, then **Reconnect**. Fo
 
 ## Chaos Lab
 
-Click **Run full chaos suite**. All 11 scenarios run deterministically. Clicking a row opens its report: failure type, saved state, observed state, decisions, *Action repeated? No duplicates*, final result.
+Click **Run full chaos suite**. All 13 scenarios run deterministically. Clicking a row opens its report: failure type, saved state, observed state, decisions, *Action repeated? No duplicates*, final result.
 
 ## Talking points
 

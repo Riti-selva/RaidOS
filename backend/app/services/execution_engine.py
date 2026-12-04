@@ -33,6 +33,7 @@ from app.services.reconciliation_engine import OBSERVE_ONLY, reconcile
 from app.services.session_manager import handle_disconnect, reconnect
 from app.services.simulator import Simulator, SimulatorError
 from app.services.step_effects import finalize_verified_step
+from app.services.fallback_engine import handle_safe_failure
 from app.services.workflow_engine import find_node, node_config, node_type_of, start_node, total_raids
 
 IN_FLIGHT = {StepStatus.STARTED.value, StepStatus.COMPLETED.value, StepStatus.UNKNOWN.value}
@@ -228,15 +229,19 @@ def run_step(db: Session, execution_id: str) -> str:
             journal.log(db, execution.id, f"Battle {snap.get('battle_id')} in progress: {snap['battle_progress']}%")
             db.commit()
             return "battle_in_progress"
-        return _pause(db, execution, step,
-                      f"Precondition failed for {node['id']}: expected {contract.precondition}, observed {snapshot['state']}")
+        # Nothing was sent, so the game is unchanged: a Plan B is safe here.
+        return handle_safe_failure(db, execution, step, node, graph,
+                                   f"precondition failed for {node['id']}: expected {contract.precondition}, observed {snapshot['state']}",
+                                   _pause)
 
     # 8. Safety checks (limits, manual confirmation of sensitive operations).
     safety = safety_manager.check_step(execution, node_type, config, step.idempotency_key)
     if not safety.allowed:
         if safety.needs_confirmation:
+            # Sensitive operations always wait for a person - never rerouted.
             execution.set_context(pending_confirmation=step.idempotency_key)
-        return _pause(db, execution, step, safety.reason)
+            return _pause(db, execution, step, safety.reason)
+        return handle_safe_failure(db, execution, step, node, graph, safety.reason, _pause)
 
     # 9. WRITE-AHEAD: persist STARTED before sending anything.
     fault = _take_fault(execution, node_type)
@@ -254,7 +259,7 @@ def run_step(db: Session, execution_id: str) -> str:
     try:
         response = sim.perform(contract.action, step.idempotency_key, safety_manager.clamp_params(node_type, config))
     except SimulatorError as err:
-        return _handle_action_error(db, execution, step, err)
+        return _handle_action_error(db, execution, step, err, node=node, graph=graph)
 
     if fault == "crash_after_action":
         # The simulator applied the action, but we die before writing COMPLETED.
@@ -331,7 +336,8 @@ def _handle_popup(db: Session, execution: WorkflowExecution, sim: Simulator, sna
 
 
 def _handle_action_error(db: Session, execution: WorkflowExecution, step: ExecutionStep,
-                         err: SimulatorError, applied_maybe: bool = False) -> str:
+                         err: SimulatorError, applied_maybe: bool = False,
+                         node: dict | None = None, graph: dict | None = None) -> str:
     step.error = err.message
     step.updated_at = utcnow()
     if err.code == SimulatorError.CONNECTION_LOST:
@@ -355,10 +361,13 @@ def _handle_action_error(db: Session, execution: WorkflowExecution, step: Execut
         db.commit()
         reconcile(db, execution, trigger="session_unknown", scope=RecoveryScope.GAME_SESSION.value)
         return "paused_unknown"
-    # INVALID_STATE: rejected, not applied.
+    # INVALID_STATE: the simulator rejected it synchronously -> provably NOT applied.
     step.status = StepStatus.FAILED.value
     db.commit()
-    return _pause(db, execution, step, f"Simulator rejected {step.action}: {err.message}")
+    reason = f"simulator rejected {step.action}: {err.message}"
+    if node is not None and graph is not None:
+        return handle_safe_failure(db, execution, step, node, graph, reason, _pause)
+    return _pause(db, execution, step, reason)
 
 
 def run_until_idle(db: Session, execution_id: str, max_steps: int = 2000) -> str:

@@ -15,12 +15,12 @@ import type { Graph, RaidNodeData, Workflow, WorkflowVersion } from '../types'
 import { CATEGORY_STYLE, defaultConfig, NODE_CATALOG, specOf } from '../utils/nodeCatalog'
 import { validateGraph } from '../utils/graph'
 import { dateTimeOf } from '../utils/format'
-import { edgeLabel } from '../components/WorkflowCanvas'
+import { edgeLabel, edgeStyle } from '../components/WorkflowCanvas'
 import { Badge } from '../components/ui'
 
 type FlowNode = Node<RaidNodeData>
 
-const toFlowEdges = (g: Graph): Edge[] => g.edges.map(e => ({ ...e, label: edgeLabel(e.sourceHandle) }))
+const toFlowEdges = (g: Graph): Edge[] => g.edges.map(e => ({ ...e, label: edgeLabel(e.sourceHandle), ...edgeStyle(e.sourceHandle) }))
 
 function BuilderInner() {
   const [workflows, setWorkflows] = useState<Workflow[]>([])
@@ -62,7 +62,7 @@ function BuilderInner() {
     setEdges(eds => {
       // one outgoing edge per source handle keeps branches unambiguous
       const filtered = eds.filter(e => !(e.source === c.source && (e.sourceHandle ?? null) === (c.sourceHandle ?? null)))
-      return addEdge({ ...c, id: `e-${c.source}-${c.target}-${c.sourceHandle ?? 'out'}`, label: edgeLabel(c.sourceHandle) }, filtered)
+      return addEdge({ ...c, id: `e-${c.source}-${c.target}-${c.sourceHandle ?? 'out'}`, label: edgeLabel(c.sourceHandle), ...edgeStyle(c.sourceHandle) }, filtered)
     })
     setDirty(true)
   }, [setEdges])
@@ -84,7 +84,7 @@ function BuilderInner() {
     setNodes(ns => ns.map(n => n.id === selected.id ? { ...n, data: { ...n.data, ...patch } } : n))
     setDirty(true)
   }
-  const updateConfig = (key: string, value: string | number) =>
+  const updateConfig = (key: string, value: string | number | boolean) =>
     updateSelected({ config: { ...(selected?.data.config ?? {}), [key]: value } })
 
   const deleteSelected = () => {
@@ -242,7 +242,7 @@ function BuilderInner() {
 }
 
 function NodeProperties({ node, onLabel, onConfig, onDelete }: {
-  node: FlowNode; onLabel: (v: string) => void; onConfig: (k: string, v: string | number) => void; onDelete: () => void
+  node: FlowNode; onLabel: (v: string) => void; onConfig: (k: string, v: string | number | boolean) => void; onDelete: () => void
 }) {
   const d = node.data
   const spec = specOf(d.nodeType)
@@ -284,6 +284,20 @@ function NodeProperties({ node, onLabel, onConfig, onDelete }: {
             </select>
           </div>
           {num('value', 'Threshold', 0, undefined, 50000)}
+          <div className="rounded-lg border border-ink-700 bg-ink-800 p-3">
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-slate-200">
+              <input type="checkbox" checked={!!c.adaptive} onChange={e => onConfig('adaptive', e.target.checked)} className="accent-[#C65D3B]" />
+              Adaptive threshold (automation)
+            </label>
+            <p className="mt-1 text-[11.5px] text-slate-500">If no base passes after a few searches, lower the bar step by step instead of searching forever.</p>
+            {!!c.adaptive && (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {num('relax_after', 'After searches', 1, 15)}
+                {num('relax_pct', 'Lower % each', 1, 50)}
+                {num('floor', 'Never below', 0, undefined, 50000)}
+              </div>
+            )}
+          </div>
           <p className="text-[11.5px] text-slate-500">Connect <b className="text-emerald-300">TRUE</b> to Execute Deployment and <b className="text-amber-300">FALSE</b> back to Search Match to search again.</p>
         </>
       )}
@@ -308,6 +322,25 @@ function NodeProperties({ node, onLabel, onConfig, onDelete }: {
           {num('spend_gems', 'Simulated gems to spend', 0, 500)}
           {Number(c.spend_gems) > 0 && <p className="text-[11.5px] text-amber-300">Gem spending pauses the workflow until an operator confirms it.</p>}
         </>
+      )}
+
+      {spec.canFallback && (
+        <div className="rounded-lg border border-dashed border-clay/60 bg-indigo-900 p-3">
+          <div className="label mb-1.5 !text-indigo-300">If this step fails</div>
+          <select className="input" value={String(c.on_failure ?? 'pause')} onChange={e => onConfig('on_failure', e.target.value)}>
+            <option value="pause">Pause and ask a person</option>
+            <option value="fallback">Take Plan B (alternative path)</option>
+            <option value="skip">Skip it and continue (non-critical step)</option>
+          </select>
+          <p className="mt-2 text-[11.5px] leading-snug text-slate-400">
+            {c.on_failure === 'fallback'
+              ? 'Connect the orange "Plan B" handle at the bottom of this node to the step RaidOS should try instead.'
+              : c.on_failure === 'skip'
+                ? 'RaidOS moves on to the next step. Use only for steps the raid does not depend on.'
+                : 'RaidOS stops and shows the reason until someone resumes.'}
+            {' '}Plan B and skip only happen when RaidOS can prove the failed action changed nothing in the game. Uncertain failures are always verified first.
+          </p>
+        </div>
       )}
 
       <button className="btn-danger w-full" onClick={onDelete} disabled={d.nodeType === 'start'}><Trash2 size={14} /> Delete node</button>

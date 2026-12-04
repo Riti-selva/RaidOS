@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   AlertOctagon, CheckCircle2, Clock, FlaskConical, GitCompareArrows, HelpCircle, MessageSquareWarning, PlayCircle,
-  Power, ServerCrash, TrendingDown, WifiOff, XCircle, Zap,
+  Power, ServerCrash, Shuffle, SlidersHorizontal, TrendingDown, WifiOff, XCircle, Zap,
 } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
@@ -20,6 +20,8 @@ const FAILURES = [
   { type: 'low_loot', label: 'Low-loot base', icon: TrendingDown },
   { type: 'unknown_state', label: 'Unknown simulator state', icon: HelpCircle },
   { type: 'conflicting_journal', label: 'Conflicting journal record', icon: GitCompareArrows },
+  { type: 'deploy_rejected', label: 'Deployment rejected → Plan B', icon: Shuffle },
+  { type: 'dry_spell', label: 'Dry spell → adaptive threshold', icon: SlidersHorizontal },
 ]
 
 export default function ChaosLab() {

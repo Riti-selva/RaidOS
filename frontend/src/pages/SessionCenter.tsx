@@ -11,6 +11,7 @@ import type { ChaosTest } from '../types'
 import { Badge, DemoBar, Empty, KV, PageHeader, Panel } from '../components/ui'
 import { RecoveryList } from '../components/Journal'
 import SimulatorPanel from '../components/SimulatorPanel'
+import DecisionExplainer from '../components/DecisionExplainer'
 import { timeOf } from '../utils/format'
 
 const SCENARIOS = [
@@ -18,14 +19,6 @@ const SCENARIOS = [
   { type: 'session_ended', title: 'Case 2 · Battle ended while offline', icon: Trophy, expect: 'COMPLETE', text: 'The battle finished while RaidOS was offline. It cannot be resumed, so RaidOS records the verified result and moves on.' },
   { type: 'session_unknown', title: 'Case 3 · Status unknown', icon: HelpCircle, expect: 'PAUSE', text: 'The server cannot confirm what happened. RaidOS pauses and asks a person to check. It never starts a new raid blindly.' },
 ]
-
-const DECISION_TEXT: Record<string, string> = {
-  RESUME: 'State verified, safe to continue',
-  COMPLETE: 'Already happened, recorded without repeating',
-  RETRY: 'Proven not to have happened, sent once more',
-  VERIFY: 'Collecting more evidence before acting',
-  PAUSE: 'Unsure or unsafe, waiting for a person',
-}
 
 export default function SessionCenter() {
   const { live, isActive, refresh } = useLive()
@@ -88,7 +81,20 @@ export default function SessionCenter() {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <Panel title="How RaidOS decided" icon={<ShieldCheck size={15} />} className="mb-4"
+        actions={<span className="text-[11px] text-slate-500">latest decision · intended vs journal vs what the simulator really shows</span>}>
+        {!lastDecision ? <Empty>No recovery needed so far. Every step was verified normally.</Empty> : <>
+          <DecisionExplainer key={lastDecision.id} event={lastDecision} />
+          {pairedWorkflow && (
+            <div className="mt-2 flex items-start gap-2 text-[12.5px]">
+              <Badge value={pairedWorkflow.decision} />
+              <span className="text-slate-400"><b className="text-slate-300">Then the workflow:</b> {pairedWorkflow.reason}</span>
+            </div>
+          )}
+        </>}
+      </Panel>
+
+      <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Current session" icon={<RadioTower size={15} />}>
           {!s ? <Empty>Start a workflow to create a session</Empty> : <>
             <KV k="Session ID"><span className="mono">{s.session_id}</span></KV>
@@ -99,30 +105,6 @@ export default function SessionCenter() {
             <KV k="Last observation">{timeOf(s.last_observation_at)}</KV>
             <KV k="Recovery status"><Badge value={s.recovery_status} /></KV>
           </>}
-        </Panel>
-
-        <Panel title="Latest recovery decision" icon={<ShieldCheck size={15} />}>
-          {!lastDecision ? <Empty>No recovery needed so far. Every step was verified normally.</Empty> : (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <span className="stamp border-clay bg-indigo-900 text-indigo-300 !text-[14px]">{lastDecision.decision}</span>
-                <span className="text-[13px] text-slate-400">{DECISION_TEXT[lastDecision.decision]}</span>
-              </div>
-              <p className="text-[13.5px] leading-relaxed text-slate-200">{lastDecision.reason}</p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500">
-                <span>Recovered: <b className="text-slate-300">{lastDecision.scope === 'GAME_SESSION' ? 'game session' : 'workflow'}</b></span>
-                <span>Trigger: <b className="font-mono text-slate-300">{lastDecision.trigger}</b></span>
-                <span>Action repeated: <b className={lastDecision.action_repeated ? 'text-amber-300' : 'text-emerald-300'}>{lastDecision.action_repeated ? 'safe retry' : 'no'}</b></span>
-                <span>{timeOf(lastDecision.created_at)}</span>
-              </div>
-              {pairedWorkflow && (
-                <div className="flex items-start gap-2 border-t border-ink-700 pt-2 text-[12.5px]">
-                  <Badge value={pairedWorkflow.decision} />
-                  <span className="text-slate-400"><b className="text-slate-300">Then the workflow:</b> {pairedWorkflow.reason}</span>
-                </div>
-              )}
-            </div>
-          )}
         </Panel>
 
         <SimulatorPanel sim={live?.simulator} controls={false} />

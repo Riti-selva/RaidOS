@@ -37,6 +37,8 @@ DESCRIPTIONS = {
     ChaosType.LOW_LOOT: "The next 3 bases in raid 2 have low loot.",
     ChaosType.UNKNOWN_STATE: "Disconnect during raid-2 battle; on reconnect the server cannot confirm the session.",
     ChaosType.CONFLICTING_JOURNAL: "Journal claims the raid-2 deploy is VERIFIED but the simulator has no record of it.",
+    ChaosType.DEPLOY_REJECTED: "The raid-2 match expires as troops are sent: the server rejects the deploy. RaidOS takes Plan B and finds another base.",
+    ChaosType.DRY_SPELL: "Raid 2 only finds bases just under the 800K target. RaidOS relaxes the threshold step by step instead of searching forever.",
     ChaosType.SESSION_ACTIVE: "Session Continuity case 1: reconnect to the same ACTIVE battle.",
     ChaosType.SESSION_ENDED: "Session Continuity case 2: battle ENDED while offline.",
     ChaosType.SESSION_UNKNOWN: "Session Continuity case 3: session status UNKNOWN on reconnect.",
@@ -47,6 +49,8 @@ DESCRIPTIONS = {
 def ensure_chaos_workflow(db: Session) -> Workflow:
     wf = db.scalar(select(Workflow).where(Workflow.name == CHAOS_WORKFLOW_NAME))
     if wf:
+        from app.services.workflow_engine import upgrade_if_needed
+        upgrade_if_needed(db, wf, 3)
         return wf
     return create_workflow(db, CHAOS_WORKFLOW_NAME,
                            "Short deterministic workflow used by the Chaos Replay Lab.", sample_graph(3))
@@ -203,6 +207,21 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         observed_after = journal.compact_observation(sim.peek())
         notes.append("Next 3 bases forced below the 800K threshold")
 
+    elif ct == ChaosType.DEPLOY_REJECTED:
+        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        snapshot_point(); mark_events()
+        sim.reject_next("deploy_troops")
+        observed_after = journal.compact_observation(sim.peek())
+        notes.append("Server will reject the next deployment (match expired); nothing is applied")
+        expected_decisions = {"REROUTE"}
+
+    elif ct == ChaosType.DRY_SPELL:
+        _run_until(db, ex_id, _cursor_at("search", 2))
+        snapshot_point(); mark_events()
+        sim.force_mediocre_loot(8)
+        observed_after = journal.compact_observation(sim.peek())
+        notes.append("Next 8 bases have 690K-780K loot (just under the 800K target)")
+
     elif ct == ChaosType.CONFLICTING_JOURNAL:
         _run_until(db, ex_id, _at_node("execute_deployment", 2, StepStatus.VERIFIED.value))
         snapshot_point(); mark_events()
@@ -239,6 +258,14 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         checks["no_deploy_on_low_loot"] = threshold_ok
         searches = sum(1 for _ in _steps(db, ex_id, "search_match", 2))
         notes.append(f"Raid 2 needed {searches} searches (low-loot branch taken {searches - 1}x)")
+    if ct == ChaosType.DRY_SPELL:
+        relaxed = [c for c in _steps(db, ex_id, "condition", 2)
+                   if "adaptive" in ((c.evidence or {}).get("verification") or "")]
+        checks["adaptive_threshold_used"] = any((c.evidence or {}).get("branch") == "true" for c in relaxed)
+        if relaxed:
+            notes.append(f"Deployed after relaxing: {(relaxed[-1].evidence or {}).get('verification')}")
+    if ct == ChaosType.DEPLOY_REJECTED:
+        checks["rejected_deploy_not_counted"] = raw["deploy_count"] == ex.raids_completed
     if ct == ChaosType.UNEXPECTED_POPUP:
         checks["popup_handled"] = "unexpected_popup" in [e.trigger for e in events]
 
@@ -278,7 +305,7 @@ def _main_decision(events: list[RecoveryEvent]) -> str:
         if e.trigger == "reconnect" and e.scope == "GAME_SESSION":
             return e.decision
     decisions = [e.decision for e in events if e.trigger != "network_disconnect"]
-    for d in ("PAUSE", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
+    for d in ("PAUSE", "REROUTE", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
         if d in decisions:
             return d
     return "RESUME"
@@ -330,6 +357,12 @@ def inject_live(db: Session, chaos_type: str, execution: WorkflowExecution) -> d
     elif ct == ChaosType.LOW_LOOT:
         sim.force_low_loot(3)
         msg = "Next 3 bases will have low loot."
+    elif ct == ChaosType.DEPLOY_REJECTED:
+        sim.reject_next("deploy_troops")
+        msg = "The next deployment will be rejected (match expired). Watch RaidOS take Plan B."
+    elif ct == ChaosType.DRY_SPELL:
+        sim.force_mediocre_loot(8)
+        msg = "Next 8 bases are just under 800K. Watch the threshold adapt."
     elif ct in (ChaosType.UNKNOWN_STATE, ChaosType.SESSION_UNKNOWN):
         sim.set_session_status("UNKNOWN")
         msg = "Simulator can no longer confirm the session state."

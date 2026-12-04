@@ -79,6 +79,7 @@ class Decision(str, Enum):
     RETRY = "RETRY"        # action proven NOT to have happened and safe to redo
     PAUSE = "PAUSE"        # uncertain / unsafe -> human must look
     COMPLETE = "COMPLETE"  # expected outcome already happened -> mark verified
+    REROUTE = "REROUTE"    # proven not applied -> take the node's Plan B instead of stopping
 
 
 class RecoveryScope(str, Enum):
@@ -102,6 +103,8 @@ class ChaosType(str, Enum):
     LOW_LOOT = "low_loot"
     UNKNOWN_STATE = "unknown_state"
     CONFLICTING_JOURNAL = "conflicting_journal"
+    DEPLOY_REJECTED = "deploy_rejected"      # Plan B: match expired, find another base
+    DRY_SPELL = "dry_spell"                  # adaptive loot threshold
     # Session Continuity scenarios
     SESSION_ACTIVE = "session_active"
     SESSION_ENDED = "session_ended"
