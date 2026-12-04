@@ -3,12 +3,13 @@
 // when RaidOS is unsure, a manual-verification prompt.
 // Bottom: clearly labelled demo controls (network drill + the 3 deterministic cases).
 import { useState } from 'react'
-import { CheckCircle2, HelpCircle, PlugZap, RadioTower, ShieldAlert, ShieldCheck, Swords, Trophy, WifiOff, XCircle } from 'lucide-react'
+import { CheckCircle2, HelpCircle, PlugZap, RadioTower, ShieldCheck, Swords, Trophy, WifiOff, XCircle } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
 import type { ChaosTest } from '../types'
-import { Badge, DemoBar, Empty, KV, PageHeader, Panel } from '../components/ui'
+import { Badge, DemoBar, Empty, KV, Panel } from '../components/ui'
+import Mascot, { MascotSays } from '../components/art/Mascot'
 import { RecoveryList } from '../components/Journal'
 import SimulatorPanel from '../components/SimulatorPanel'
 import DecisionExplainer from '../components/DecisionExplainer'
@@ -62,13 +63,20 @@ export default function SessionCenter() {
 
   return (
     <div>
-      <PageHeader title="Recovery"
-        subtitle="When the connection drops, RaidOS stops acting, saves its journal, and on reconnect checks the real battle state before deciding what to do." />
+      <div className="mb-5">
+        <MascotSays mood={ex?.status === 'WAITING_RECONNECT' ? 'worried' : ex?.manual_verification_required ? 'alert' : 'happy'} size={70}
+          tone={ex?.status === 'WAITING_RECONNECT' ? 'red' : 'cream'}>
+          <b className="font-display text-[17px] text-slate-100">🛟 Recovery</b><br />
+          {ex?.status === 'WAITING_RECONNECT'
+            ? 'We are offline right now. I stopped acting and saved my journal; I will check the real battle state when we reconnect.'
+            : 'When the connection drops I stop, save my journal, and on reconnect check the real battle before deciding. Here is every decision and why.'}
+        </MascotSays>
+      </div>
 
       {/* Needs a person: shown only when RaidOS paused for manual verification */}
       {ex?.manual_verification_required && s && (
         <div className="mb-4 flex flex-wrap items-center gap-4 rounded-lg border-2 border-amber-400 bg-amber-950 p-4">
-          <ShieldAlert size={22} className="text-amber-300" />
+          <Mascot mood="alert" size={58} />
           <div className="min-w-[240px] flex-1">
             <div className="font-display text-[16px] font-semibold text-slate-100">RaidOS needs you to verify the battle</div>
             <p className="mt-0.5 text-[13px] text-slate-300">{ex.pause_reason}</p>

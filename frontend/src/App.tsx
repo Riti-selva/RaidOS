@@ -6,7 +6,8 @@ import Dashboard from './pages/Dashboard'
 import WorkflowBuilder from './pages/WorkflowBuilder'
 import LiveMonitor from './pages/LiveMonitor'
 import SessionCenter from './pages/SessionCenter'
-import ChaosLab from './pages/ChaosLab'
+import ScenarioLab from './pages/ScenarioLab'
+import Autopilot from './pages/Autopilot'
 import History from './pages/History'
 
 export default function App() {
@@ -20,7 +21,9 @@ export default function App() {
               <Route path="builder" element={<WorkflowBuilder />} />
               <Route path="monitor" element={<LiveMonitor />} />
               <Route path="sessions" element={<SessionCenter />} />
-              <Route path="chaos" element={<ChaosLab />} />
+              <Route path="scenarios" element={<ScenarioLab />} />
+              <Route path="chaos" element={<ScenarioLab />} />
+              <Route path="autopilot" element={<Autopilot />} />
               <Route path="history" element={<History />} />
             </Route>
           </Routes>

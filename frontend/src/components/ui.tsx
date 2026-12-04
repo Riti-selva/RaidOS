@@ -22,7 +22,7 @@ export function toneOf(value: string | null | undefined): keyof typeof TONES {
       return 'violet'
     case 'RUNNING': case 'STARTED': case 'RECOVERING': case 'RECONNECTING': case 'RECONCILING':
       return 'blue'
-    case 'VERIFY': case 'RETRY': case 'PAUSED': case 'WAITING_RECONNECT': case 'WAITING_FOR_CONNECTION':
+    case 'VERIFY': case 'RETRY': case 'WAIT': case 'SERVER_MAINTENANCE': case 'PAUSED': case 'WAITING_RECONNECT': case 'WAITING_FOR_CONNECTION':
     case 'UNKNOWN': case 'MANUAL_VERIFICATION_REQUIRED': case 'ENDED':
       return 'orange'
     case 'FAILED': case 'STOPPED': case 'DISCONNECTED': case 'PAUSE': case 'CONNECTION_LOST': case 'OFFLINE':

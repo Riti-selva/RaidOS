@@ -1,5 +1,5 @@
-// Live Run (WebSocket driven): raid timeline, emulator view, journal and recovery.
-import { useEffect, useState } from 'react'
+// Live Arena (WebSocket driven): Raidy narrating, illustrated game screen, raid timeline, journal.
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   PauseCircle, Play, PlayCircle, PlugZap, RotateCcw, ShieldAlert, Square, Swords, WifiOff,
@@ -14,6 +14,7 @@ import WorkflowCanvas from '../components/WorkflowCanvas'
 import { LogView, RecoveryList, StepTable } from '../components/Journal'
 import { RaidTimeline, LootStrip } from '../components/RaidTimeline'
 import DecisionExplainer from '../components/DecisionExplainer'
+import Narrator from '../components/art/Narrator'
 import { timeOf } from '../utils/format'
 
 export default function LiveMonitor() {
@@ -43,6 +44,13 @@ export default function LiveMonitor() {
   // "Disconnect at next battle": fire the network failure the moment a battle starts,
   // so the main demo (disconnect mid-battle) lands at the right time every time.
   const [armed, setArmed] = useState(false)
+  // Shake the arena the moment the connection drops.
+  const [shakeKey, setShakeKey] = useState(0)
+  const prevStatus = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (status === 'WAITING_RECONNECT' && prevStatus.current && prevStatus.current !== 'WAITING_RECONNECT') setShakeKey(Date.now())
+    prevStatus.current = status
+  }, [status])
   // Show the decision animation for 45 s after any recovery decision (not plain disconnects).
   const latestEvent = live?.recovery_events.find(e => e.trigger !== 'network_disconnect')
   const recent = latestEvent && latestEvent.created_at && Date.now() - new Date(latestEvent.created_at).getTime() < 45000 ? latestEvent : undefined
@@ -62,7 +70,7 @@ export default function LiveMonitor() {
 
   return (
     <div>
-      <PageHeader title="Live Run" subtitle="Every step is written down, performed, then proven. The page updates live after each step."
+      <PageHeader title="⚔️ Live Arena" subtitle="Every step is written down, performed, then proven. Updates arrive live after each step."
         actions={<>
           {!isActive && (
             <>
@@ -83,6 +91,8 @@ export default function LiveMonitor() {
         <>
           {/* Demo controls: failures are caused on purpose so judges can watch recovery.
               In a real deployment they happen by themselves and recovery is automatic. */}
+          <div className="panel mb-4 px-4 pt-3"><Narrator live={live} size={70} /></div>
+
           {isActive && (
             <DemoBar>
               <button className={armed ? 'btn-primary' : 'btn-warn'} disabled={busy || !live.simulator.network_up || status !== 'RUNNING'}
@@ -118,7 +128,7 @@ export default function LiveMonitor() {
 
           {/* Mockup layout: emulator screen + "Right now" on the left, raid timeline on the right */}
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
-            <div className="dotted-canvas flex flex-col gap-4 rounded-lg border border-ink-700 p-4">
+            <div key={shakeKey} className={`dotted-canvas flex flex-col gap-4 rounded-lg border border-ink-700 p-4 ${shakeKey ? 'shake' : ''}`}>
               <SimulatorPanel sim={live.simulator} onChange={refresh} />
               <div className="panel flex flex-col gap-3 p-4">
                 <div className="flex items-center justify-between">

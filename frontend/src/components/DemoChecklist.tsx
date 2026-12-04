@@ -16,12 +16,12 @@ export default function DemoChecklist({ live, stats }: { live: ExecutionDetail |
 
   const steps: Step[] = [
     { title: 'Start the 10-raid routine', detail: 'Quick Start, or Fixate & Run on Workflows', done: !!ex, to: '/builder', cta: 'Workflows' },
-    { title: 'Let a few raids finish', detail: 'Every step is written down, done, then proven (VERIFIED)', done: (ex?.raids_completed ?? 0) >= 3, to: '/monitor', cta: 'Live Run' },
-    { title: 'Cut the connection mid-battle', detail: 'Live Run → Demo controls → Disconnect during a battle', done: disconnected, to: '/monitor', cta: 'Live Run' },
+    { title: 'Let a few raids finish', detail: 'Every step is written down, done, then proven (VERIFIED)', done: (ex?.raids_completed ?? 0) >= 3, to: '/monitor', cta: 'Live Arena' },
+    { title: 'Cut the connection mid-battle', detail: 'Live Arena → Demo controls → Disconnect during a battle', done: disconnected, to: '/monitor', cta: 'Live Arena' },
     { title: 'Reconnect and watch the decision', detail: 'Recovery → Reconnect: same battle resumed, not redeployed', done: reconnected, to: '/sessions', cta: 'Recovery' },
-    { title: 'Check nothing was repeated', detail: 'Simulator panel: deployments = battles', done: reconnected && !!sim && sim.deploy_count === sim.battle_counter, to: '/monitor', cta: 'Live Run' },
-    { title: 'Run the full chaos suite', detail: '13 failure scenarios, pass/fail report', done: (stats?.chaos_tests_total ?? 0) >= 13, to: '/chaos', cta: 'Chaos Lab' },
-    { title: 'Open the recovery report', detail: 'Journal → Journal button → Recovery report tab', done: false, to: '/history', cta: 'Journal' },
+    { title: 'Check nothing was repeated', detail: 'Simulator panel: deployments = battles', done: reconnected && !!sim && sim.deploy_count === sim.battle_counter, to: '/monitor', cta: 'Live Arena' },
+    { title: 'Run every real-world scenario', detail: '14 situations with comic-strip reports', done: (stats?.chaos_tests_total ?? 0) >= 14, to: '/scenarios', cta: 'Scenario Lab' },
+    { title: 'Open the run report', detail: 'Loot chart, automation value, recovery timeline', done: false, to: '/history', cta: 'Reports' },
   ]
   const count = steps.filter(s => s.done).length
 

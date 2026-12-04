@@ -3,7 +3,7 @@
 import axios, { AxiosError } from 'axios'
 import type {
   ActionResult, ChaosTest, DashboardStats, ExecutionDetail, ExecutionSummary, Graph,
-  JournalStep, RaidSession, RecoveryEvent, SimulatorSnapshot, Workflow, WorkflowVersion,
+  AdapterInfo, JournalStep, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
 } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 30000 })
@@ -30,7 +30,11 @@ export const api = {
     http.put<{ workflow: Workflow; version_number: number; message: string }>(`/workflows/${id}`, { name, description, graph }).then(r => r.data),
   versions: (id: number) => http.get<WorkflowVersion[]>(`/workflows/${id}/versions`).then(r => r.data),
 
+  templates: () => http.get<Template[]>('/workflows/templates').then(r => r.data),
+  fromTemplate: (key: string) => http.post<{ workflow: Workflow; message: string }>(`/workflows/from-template/${key}`).then(r => r.data),
+
   // executions
+  report: (id: string) => http.get<RunReport>(`/executions/${id}/report`).then(r => r.data),
   executions: () => http.get<ExecutionSummary[]>('/executions').then(r => r.data),
   activeExecution: () => http.get<{ active: ExecutionDetail | null; latest: ExecutionDetail | null }>('/executions/active').then(r => r.data),
   execution: (id: string) => http.get<ExecutionDetail>(`/executions/${id}`).then(r => r.data),
@@ -66,7 +70,16 @@ export const api = {
     http.post<{ chaos_type: string; message: string }>('/chaos/inject', { chaos_type, execution_id }).then(r => r.data),
   chaosHistory: () => http.get<ChaosTest[]>('/chaos/history').then(r => r.data),
 
+  // autopilot
+  schedules: () => http.get<Schedule[]>('/autopilot/schedules').then(r => r.data),
+  createSchedule: (body: { name: string; workflow_id: number; mode: 'once' | 'every'; interval_minutes: number; sessions_total: number; start_at?: string | null }) =>
+    http.post<Schedule>('/autopilot/schedules', body).then(r => r.data),
+  toggleSchedule: (id: number) => http.post<Schedule>(`/autopilot/schedules/${id}/toggle`).then(r => r.data),
+  runScheduleNow: (id: number) => http.post<Schedule>(`/autopilot/schedules/${id}/run-now`).then(r => r.data),
+  deleteSchedule: (id: number) => http.delete(`/autopilot/schedules/${id}`),
+
   // dashboard
+  adapters: () => http.get<AdapterInfo[]>('/dashboard/adapters').then(r => r.data),
   stats: () => http.get<DashboardStats>('/dashboard/stats').then(r => r.data),
   recent: () => http.get<ExecutionSummary[]>('/dashboard/recent-executions').then(r => r.data),
 }

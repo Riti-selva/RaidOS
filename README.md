@@ -13,6 +13,11 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Dual-state reconciliation.** The *intended* step contract, the *journal*, and the *observed* simulator state are compared to reach one of 5 decisions.
 - **Session Continuity Manager.** Disconnect → stop actions → persist → wait → inspect the real session. Case 1 ACTIVE (resume the same battle), case 2 ENDED (record the verified result), case 3 UNKNOWN (pause for manual verification).
 - **Plan B (alternative moves).** Each action node has an *If this step fails* policy: pause, take a Plan B branch, or skip. A rejected deployment automatically searches for another base, and the loot threshold adapts during a dry spell. Plan B is only used when the failure provably changed nothing.
+- **Real-world Scenario Lab.** 14 situations real players face (Wi-Fi drop, switching to 4G, phone call killing the app, battery saver, server maintenance, logged in elsewhere, lag spike, pop-up offer, expired base, dry spell, power cut…). Each runs a deterministic experiment and returns a 4-panel comic-strip report.
+- **Autopilot.** Schedule sessions (now, at a time, every N minutes); RaidOS starts them by itself, one at a time.
+- **Server maintenance auto-wait.** Refused requests are retried with exponential back-off (WAIT decision) instead of stopping.
+- **Templates and run reports.** Ready-made workflows; per-run report with loot chart, automation value and recovery timeline.
+- **Cartoon UI.** Raidy the mascot narrates every state, an illustrated hero, animated battles with explosions and coin rain, confetti on victories, a shaking arena on disconnect.
 - **Illustrated game screen and decision animation.** The simulator is drawn as a village, search, battle and results scene, and every recovery decision animates its three sources of truth.
 - **Workflow Fixate.** Every save is a new immutable version, and running executions stay pinned to the version they started with.
 - **Crash-safe persistence.** SQLite in WAL mode with `synchronous=FULL`, transactions around every journal update, and startup recovery after a restart.
@@ -44,13 +49,15 @@ raidos/
 │   │   │   ├── reconciliation_engine.py gathers the 3 sources, applies decisions
 │   │   │   ├── recovery_engine.py       pure decision rules (well tested)
 │   │   │   ├── fallback_engine.py       Plan B: reroute / skip safely proven failures
+│   │   │   ├── autopilot.py             scheduled sessions
+│   │   │   ├── reports.py               run reports / automation value
 │   │   │   ├── session_manager.py       Session Continuity Manager
 │   │   │   ├── step_effects.py          VERIFIED + cursor move in one transaction
 │   │   │   ├── safety_manager.py        limits, confirmations, emergency stop
 │   │   │   ├── chaos_engine.py          deterministic replays + live injection
 │   │   │   ├── journal.py / serializers.py / runner.py
 │   │   └── websocket/manager.py
-│   ├── tests/                   43 pytest tests
+│   ├── tests/                   48 pytest tests
 │   └── requirements.txt
 ├── frontend/                    React · TypeScript · Vite · Tailwind · React Flow
 │   └── src/ pages/ components/ nodes/ context/ hooks/ services/ types/ utils/

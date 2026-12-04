@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react'
 // so the frontend never needs to know the backend URL.
 export default defineConfig({
   plugins: [react()],
+  build: { chunkSizeWarningLimit: 1200 },
   server: {
     port: 5173,
     proxy: {

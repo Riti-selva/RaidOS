@@ -1,7 +1,7 @@
 // Shared TypeScript types that mirror the backend JSON responses.
 
 export type StepStatus = 'PENDING' | 'STARTED' | 'COMPLETED' | 'VERIFIED' | 'FAILED' | 'UNKNOWN'
-export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE' | 'REROUTE'
+export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE' | 'REROUTE' | 'WAIT'
 
 export interface NodeConfig {
   [key: string]: string | number | boolean | undefined
@@ -125,6 +125,8 @@ export interface SimulatorSnapshot {
   battle_counter: number
   deploy_count: number
   response_pending: boolean
+  maintenance?: boolean
+  reject_next?: string | null
   forced_low_loot: number
   delay_next_response: boolean
   recent_events: SimEvent[]
@@ -253,3 +255,47 @@ export interface ActionResult {
   reason: string | null
   data: Record<string, unknown> | null
 }
+
+export interface Template { key: string; name: string; emoji: string; description: string; raids: number }
+
+export interface Schedule {
+  id: number
+  name: string
+  workflow_id: number
+  workflow_name: string
+  mode: 'once' | 'every'
+  interval_minutes: number
+  sessions_total: number
+  sessions_done: number
+  enabled: boolean
+  next_run_at: string | null
+  last_run_at: string | null
+  last_execution_id: string | null
+  last_note: string | null
+  created_at: string | null
+}
+
+export interface RunReport {
+  execution_id: string
+  workflow_name: string
+  version_number: number
+  status: string
+  raids: (BattleResult & { raid: number })[]
+  raids_completed: number
+  total_raids: number
+  victories: number
+  stars: number
+  avg_destruction: number
+  loot: { gold: number; elixir: number; dark_elixir: number }
+  steps_total: number
+  steps_verified: number
+  decisions: Record<string, number>
+  recoveries_automatic: number
+  human_interventions: number
+  duplicate_actions: number
+  duration_seconds: number
+  manual_minutes_saved: number
+  events: { decision: Decision; scope: string; trigger: string; reason: string; created_at: string }[]
+}
+
+export interface AdapterInfo { key: string; name: string; status: string; detail: string }

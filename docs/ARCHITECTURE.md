@@ -77,6 +77,17 @@ The sample workflow uses:
 
 Sensitive operations (simulated gem spending) are never rerouted; they always wait for a person.
 
+## Automation features
+
+- **Server maintenance back-off** (`execution_engine._wait_for_maintenance`): a request refused during maintenance was provably not applied, so the step goes back to PENDING and is retried after 1, 2, 4, 8 ticks. One **WAIT** decision is recorded, and RaidOS pauses only after 8 tries.
+- **Autopilot** (`autopilot.py`, `runner.autopilot_loop`): schedules (once, or every N minutes for N sessions) are stored in SQLite. A background loop starts the next due session only when no other run is active, and never on top of an unfinished battle.
+- **Templates** (`workflow_engine.TEMPLATES`): farming, quick test, trophy push and big-loot routines.
+- **Run report** (`reports.py`): loot, stars, decisions, automatic recoveries vs human interventions, duplicate-action check, time saved.
+
+## Game adapters (`app/adapters`)
+
+The engine needs five things from a game: observe, perform, find evidence, session status and time. `GameAdapter` names that boundary. The prototype ships only the simulator adapter. A vision adapter (emulator screenshots + OpenCV + OCR, ADB taps) would plug in for a game whose terms allow automation, without changing the journal, recovery, Plan B or Autopilot.
+
 ## Session Continuity (`session_manager.py`)
 
 Disconnect: stop actions (`WAITING_RECONNECT`), commit the journal, mark DISCONNECTED, record a GAME_SESSION recovery event.

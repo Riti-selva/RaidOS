@@ -44,7 +44,8 @@ export default function DecisionExplainer({ event, compact = false }: { event: R
   const j = (event.journal_state ?? {}) as Record<string, unknown>
   const o = (event.observed_state ?? {}) as Record<string, unknown>
   const step = j.step as Obj
-  const session = event.scope === 'GAME_SESSION'
+  // battle-level view only for connection events; step-level otherwise (incl. maintenance)
+  const session = event.scope === 'GAME_SESSION' && !step
 
   return (
     // `key` on the caller restarts the animation for every new decision

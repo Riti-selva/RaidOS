@@ -56,6 +56,23 @@ Errors return `{"detail": "..."}`: 400 for domain validation, 404 when something
 
 `chaos_type`: `network_disconnect, backend_restart, worker_interruption, delayed_response, unexpected_popup, low_loot, unknown_state, conflicting_journal, session_active, session_ended, session_unknown`.
 
+## Autopilot
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/autopilot/schedules` | list |
+| POST | `/api/autopilot/schedules` | `{name, workflow_id, mode: once/every, interval_minutes, sessions_total, start_at?}` |
+| POST | `/api/autopilot/schedules/{id}/toggle` | pause / resume |
+| POST | `/api/autopilot/schedules/{id}/run-now` | start the next session now |
+| DELETE | `/api/autopilot/schedules/{id}` | |
+
+## Templates and reports
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/workflows/templates` | ready-made workflows |
+| POST | `/api/workflows/from-template/{key}` | create a workflow from a template |
+| GET | `/api/executions/{id}/report` | run report: raids, loot, decisions, automation value, duplicate check |
+| GET | `/api/dashboard/adapters` | game adapters (simulator active, vision planned) |
+
 ## Dashboard
 `GET /api/dashboard/stats`, `GET /api/dashboard/recent-executions`
 

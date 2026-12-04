@@ -132,6 +132,19 @@ export default function GameScreen({ sim }: { sim: SimulatorSnapshot }) {
         <g>
           <Base progress={sim.battle_progress} />
           <Troops />
+          {/* explosions on the base */}
+          {[[200, 112, 0], [280, 140, 0.5], [236, 160, 1.1], [258, 96, 1.6]].map(([x, y, d], i) => (
+            <g key={i}>
+              <circle cx={x} cy={y} r={4} fill="#F0C85A">
+                <animate attributeName="r" values="2;16;2" dur="1.4s" begin={`${d}s`} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0;0.9;0" dur="1.4s" begin={`${d}s`} repeatCount="indefinite" />
+              </circle>
+              <circle cx={x} cy={y} r={2} fill="#C65D3B">
+                <animate attributeName="r" values="1;8;1" dur="1.4s" begin={`${d}s`} repeatCount="indefinite" />
+                <animate attributeName="opacity" values="0;1;0" dur="1.4s" begin={`${d}s`} repeatCount="indefinite" />
+              </circle>
+            </g>
+          ))}
           <Chip x={10} y={10} w={150} text={sim.battle_id ?? 'battle'} />
           <g transform={`translate(${W - 190} 12)`}>
             <rect width={180} height={20} rx={5} fill="#FBF8F2" opacity={0.94} />
@@ -144,6 +157,12 @@ export default function GameScreen({ sim }: { sim: SimulatorSnapshot }) {
       {(scene === 'BATTLE_ENDED' || scene === 'RESULTS') && (
         <g>
           <g opacity={0.45}><Base progress={res?.destruction ?? 100} /></g>
+          {/* loot coins raining into the results card */}
+          {res?.victory && [70, 120, 360, 410, 150, 330].map((x, i) => (
+            <circle key={i} cx={x} r={7} fill="#D9A441" stroke="#8A6418" strokeWidth={2}>
+              <animate attributeName="cy" values={`-10;${H + 10}`} dur={`${1.6 + (i % 3) * 0.4}s`} begin={`${i * 0.25}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
           <rect x={W / 2 - 150} y={48} width={300} height={150} rx={12} fill="#FBF8F2" stroke="#C7BDB0" strokeWidth={1.5} />
           <text x={W / 2} y={74} textAnchor="middle" dominantBaseline="central" fontSize={17} fontWeight={700}
             fontFamily='"Fraunces", Georgia, serif' fill={res?.victory ? '#496636' : '#A63D2F'}>{res?.victory ? 'Victory' : 'Defeat'}</text>
@@ -176,6 +195,21 @@ export default function GameScreen({ sim }: { sim: SimulatorSnapshot }) {
           <rect width={W} height={H} fill="#2B2622" opacity={0.6} />
           <text x={W / 2} y={H / 2 - 10} textAnchor="middle" dominantBaseline="central" fontSize={64} fontWeight={700} fontFamily='"Fraunces", Georgia, serif' fill="#D9A441">?</text>
           <text x={W / 2} y={H / 2 + 44} textAnchor="middle" fontSize={13} fontWeight={600} fill="#FBF8F2">Server cannot confirm the battle state</text>
+        </g>
+      )}
+      {overlay === 'SERVER_MAINTENANCE' && (
+        <g>
+          <rect width={W} height={H} fill="#2B2622" opacity={0.55} />
+          <g transform={`translate(${W / 2} ${H / 2 - 22})`}>
+            <path d="M-26 22 L0 -26 L26 22 Z" fill="#D9A441" stroke="#2B2622" strokeWidth={3} strokeLinejoin="round" />
+            <rect x={-26} y={4} width={52} height={7} fill="#FBF8F2" />
+            <g>
+              <path d="M34 -6 l16 -16 m-4 -4 a7 7 0 1 0 8 8" stroke="#FBF8F2" strokeWidth={4} fill="none" strokeLinecap="round" />
+              <animateTransform attributeName="transform" type="rotate" values="0 42 -14;-25 42 -14;0 42 -14" dur="1s" repeatCount="indefinite" />
+            </g>
+          </g>
+          <text x={W / 2} y={H / 2 + 30} textAnchor="middle" fontSize={15} fontWeight={700} fill="#FBF8F2">Server maintenance</text>
+          <text x={W / 2} y={H / 2 + 50} textAnchor="middle" fontSize={11.5} fill="#EDE6D8">RaidOS waits a bit longer each try and resumes by itself</text>
         </g>
       )}
       {overlay === 'UNEXPECTED_POPUP' && (
