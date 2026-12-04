@@ -1,4 +1,4 @@
-// PAGE 1 - Dashboard: totals, current status, recent executions, quick start.
+// Overview: totals, current run, guided demo, live architecture, recent runs, quick start.
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -12,6 +12,7 @@ import type { DashboardStats, ExecutionSummary, Workflow } from '../types'
 import { Badge, Empty, KV, PageHeader, Panel, Progress, StatCard } from '../components/ui'
 import SimulatorPanel from '../components/SimulatorPanel'
 import ArchitectureDiagram from '../components/ArchitectureDiagram'
+import DemoChecklist from '../components/DemoChecklist'
 import { dateTimeOf, duration, percent } from '../utils/format'
 
 export default function Dashboard() {
@@ -105,6 +106,8 @@ export default function Dashboard() {
           <p className="mt-3 text-[11px] leading-relaxed text-slate-500">{stats?.system.mode}</p>
         </Panel>
       </div>
+
+      <div className="mt-4"><DemoChecklist live={live} stats={stats} /></div>
 
       <Panel title="System architecture" icon={<Network size={15} />} className="mt-4" bodyClass="p-3"
         actions={<span className="text-[11px] text-slate-500">Live: lines turn red when a link is down · busy module outlined in clay · click a box to open its page</span>}>

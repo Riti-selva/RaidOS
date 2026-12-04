@@ -1,50 +1,51 @@
 # Hackathon demo guide
 
-Total time: about 6–8 minutes. Start the backend and frontend first (see README), then open **http://localhost:5173**.
+Total time: about 6 minutes. Start the backend and frontend first (see README), then open **http://localhost:5173**. The **Guided demo** card on the Overview page follows the same steps and ticks each one off as you go.
 
-> Tip: a fresh database gives the cleanest demo. Stop the backend, delete `backend/raidos.db*` and `backend/simulator.db*`, and start it again.
+> For the cleanest demo, start from a fresh database: stop the backend, delete `backend/raidos.db*` and `backend/simulator.db*`, then start it again.
 
-## Main demo: disconnect during raid 4
+**One sentence to say first:** "The amber *Demo controls* cause failures on purpose so you can watch recovery. In a real deployment failures happen by themselves and RaidOS recovers automatically."
 
-1. **Dashboard.** Point out the stat cards, the system status panel (SQLite WAL), the simulator panel and the "Simulator prototype" notice.
-2. **Workflow Builder.** The sample *10-Raid Farming Routine* is already loaded. Show the `Loot ≥ 800K?` condition with its TRUE branch to *Execute Deployment* and its FALSE branch back to *Search Match*, the `Repeat x10` node, and the version history panel.
-3. Press **Run workflow**. You land on the **Live Monitor**.
-4. Let **3 raids finish** (about 30 s). Point at the journal: every row is VERIFIED, and clicking a row shows its proof (event id and verification rule).
-5. In **raid 4**, wait until the simulator panel shows **BATTLE_ACTIVE**, then click **Inject Network Failure**.
-   - The banner turns red and the status becomes `WAITING_RECONNECT`.
-   - The log shows *stopped issuing actions, journal persisted*.
-6. Open **Session Continuity**. Show the session ID, raid (battle) ID, last confirmed state, and connection `DISCONNECTED`.
-7. Click **Battle still ACTIVE** (step 2), then **Reconnect** (step 3).
-   - Toast: `CASE_1_SAME_SESSION_ACTIVE: RESUME – Same battle battle-0004 is still ACTIVE…`
-   - The game-session history shows RESUME. The workflow history shows RESUME.
-8. Back on the **Live Monitor**, the same battle finishes. Point at the simulator footer: **Deployments = 4**, not 5. Nothing was repeated.
-9. Let the remaining raids complete (or show a few and move on).
-10. **Execution History** → **Journal** → the **Recovery report** tab lists the disconnect and the reconnect decision.
+## Main demo: disconnect in the middle of a battle
 
-## Extra demos (Session Continuity page → deterministic scenarios)
+1. **Overview.** Point out the stats, the live **System architecture** diagram (green lines mean every link is up) and the simulator-only notice.
+2. **Workflows.** The sample *10-Raid Farming Routine* is loaded. Show the `Loot ≥ 800K?` condition (TRUE → deploy, FALSE → search again), `Repeat x10`, and the version history.
+3. Click **Fixate & Run**. You land on **Live Run**.
+4. Let **3 raids finish** (about 30 s). The raid timeline shows DONE stamps with loot and stars. In the journal, click a row to show its proof.
+5. In **Demo controls**, click **Disconnect during a battle**. The moment raid 4's battle starts, the connection is cut:
+   - red banner: *"Connection lost during battle battle-0004…"*
+   - status `WAITING_RECONNECT`, and the architecture diagram's simulator link turns red
+   - nothing more is sent while offline
+6. Open **Recovery**. Show *Current session*: battle ID, connection `DISCONNECTED`, battle status `ACTIVE`.
+7. In **Try it yourself**, click **3 · Reconnect** (the server reports `active` by default).
+   - *Latest recovery decision* shows **RESUME**: the same battle is still active, so RaidOS reconnects with no redeploy.
+8. Back on **Live Run**: the same battle finishes. The simulator footer shows **Deployments = Battles**, so nothing was repeated.
+9. **Journal** → **Journal** button on the run → **Recovery report** tab lists the disconnect and the decision.
 
-Each one takes about 1 second and always gives the same result.
+## The other two cases (Recovery → Try it yourself)
 
-| Button | Shows |
-|---|---|
-| Case 1 · Same battle still active | RESUME, same battle finished, deploys = raids |
-| Case 2 · Battle ended while offline | COMPLETE, verified result recorded, no resume attempted |
-| Case 3 · Session status unknown | PAUSE, *new deployments = 0* while paused |
+Each **Run** button takes about 1 second and always gives the same result on a separate simulator.
 
-You can also do case 2 or case 3 live: disconnect during a battle, choose **Battle ENDED** or **UNKNOWN**, then press Reconnect. For UNKNOWN, finish with *I verified: battle is active/ended*.
+| Case | Expected | Shows |
+|---|---|---|
+| Battle still active | RESUME | same battle finished, deployments = raids |
+| Battle ended while offline | COMPLETE | verified result recorded, no resume attempted |
+| Status unknown | PAUSE | no new deployment while paused |
 
-## Backend restart during execution
+Live version: disconnect, click **ended** or **unknown**, then **Reconnect**. For *unknown*, a yellow **"RaidOS needs you to verify the battle"** prompt appears; answer it with one of its two buttons.
 
-- **Simulated:** on the Live Monitor click **Restart Backend Simulation**. The backend "crashes" right after sending its next simulator action, before writing COMPLETED. After 1.5 s it restarts and reconciles. The log shows `backend_restart → COMPLETE: Evidence found … WITHOUT re-sending`.
-- **Real:** while a workflow runs, press **Ctrl+C** in the backend terminal, then start it again. On startup it reconciles the journal against the simulator and the run continues where it stopped.
+## Backend crash during a run
 
-## Chaos Replay Lab
+- **Simulated:** Live Run → Demo controls → **Crash & restart backend**. The backend "dies" right after sending its next action, restarts, and the log shows `backend_restart → COMPLETE … WITHOUT re-sending`.
+- **Real:** press **Ctrl+C** in the backend terminal during a run, then start it again. It reconciles on startup and continues.
 
-Click **Run full chaos suite**. All 11 scenarios run deterministically. The test report shows passed/failed, and clicking a row opens the full report: failure type, last saved state, observed state, reconciliation steps, decision, *Action repeated? No duplicates*, and the final result.
+## Chaos Lab
+
+Click **Run full chaos suite**. All 11 scenarios run deterministically. Clicking a row opens its report: failure type, saved state, observed state, decisions, *Action repeated? No duplicates*, final result.
 
 ## Talking points
 
-- "A crash does not mean the action failed." STARTED + evidence → COMPLETE, never re-sent.
-- "No evidence and the precondition still holds" is the only case that may RETRY, and the retry reuses the same idempotency key.
-- When state is UNKNOWN or the evidence conflicts, RaidOS pauses and asks a human.
-- Workflow Fixate: edit the workflow while it runs and save. The run stays on its pinned version.
+- "A crash doesn't mean the action failed." STARTED + evidence → COMPLETE, never re-sent.
+- RETRY only happens when the simulator proves the action did **not** happen, and it reuses the same idempotency key.
+- When the state is unknown or the evidence conflicts, RaidOS pauses and asks a person.
+- Workflow Fixate: edit the workflow during a run and save. The run keeps its pinned version.

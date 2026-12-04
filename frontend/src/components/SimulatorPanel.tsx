@@ -115,7 +115,7 @@ export default function SimulatorPanel({ sim, controls = true, onChange }: {
 
       {controls && (
         <div className="border-t border-ink-700 p-3">
-          <div className="label mb-2">Manual simulator triggers</div>
+          <div className="mb-2 flex items-center gap-2"><span className="stamp !rotate-0 border-amber-400/70 text-amber-300">Demo</span><span className="label">Simulator triggers · cause failures on purpose</span></div>
           <div className="flex flex-wrap gap-1.5">
             {sim.network_up
               ? <button className="btn-danger !px-2 !py-1 text-xs" onClick={() => trigger('network_down')}>Network down</button>

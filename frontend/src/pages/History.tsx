@@ -1,4 +1,4 @@
-// PAGE 6 - Execution History with a journal inspector.
+// Journal: every run with its proof-carrying journal and recovery report.
 import { useEffect, useState } from 'react'
 import { BookOpen, RefreshCw } from 'lucide-react'
 import { api, errorMessage } from '../services/api'

@@ -14,8 +14,9 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Session Continuity Manager.** Disconnect → stop actions → persist → wait → inspect the real session. Case 1 ACTIVE (resume the same battle), case 2 ENDED (record the verified result), case 3 UNKNOWN (pause for manual verification).
 - **Workflow Fixate.** Every save is a new immutable version, and running executions stay pinned to the version they started with.
 - **Crash-safe persistence.** SQLite in WAL mode with `synchronous=FULL`, transactions around every journal update, and startup recovery after a restart.
-- **Visual builder.** React Flow, 12 drag-and-drop node types, conditional branches, repeat count, properties panel, save/load/run.
-- **Live monitor.** WebSocket updates, a live workflow diagram, the journal with proofs, logs and recovery decisions.
+- **Six pages (Field Journal design).** Overview (with a guided demo and live architecture diagram), Workflows (React Flow builder, 12 node types, branches, repeat count, versions, Fixate & Run), Live Run (raid timeline, loot strip, journal with proofs), Recovery, Journal, Chaos Lab.
+- **Live updates** over WebSockets after every step.
+- **Demo controls**, clearly labelled: *Disconnect during a battle*, crash & restart, popups, low loot, and the 3 session cases, so judges can trigger failures on purpose.
 - **Chaos Replay Lab.** 8 failure types plus the 3 session cases, deterministic replays, live injection, and a test report.
 - **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
 
@@ -105,14 +106,14 @@ The backend tests cover normal execution, multiple raids, workflow version fixat
 
 See **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**. Short version:
 
-1. Dashboard → **Quick Start**
+1. Overview → **Quick Start** (the *Guided demo* card follows along)
 2. Let 3 raids finish
-3. During the raid-4 battle → **Inject Network Failure**
-4. Session Continuity → **Battle still ACTIVE** → **Reconnect** → `CASE 1: RESUME`
-5. Deployments counter = raids: nothing repeated
-6. Execution History → **Journal** → **Recovery report**
+3. Live Run → Demo controls → **Disconnect during a battle**
+4. Recovery → **Reconnect** → decision `RESUME` (same battle, no redeploy)
+5. Deployments = battles: nothing repeated
+6. Journal → **Journal** → **Recovery report**
 
-Extra demos: the three session scenarios, **Restart Backend Simulation**, and **Run full chaos suite**.
+Extra demos: the three cases on Recovery, **Crash & restart backend**, and **Run full chaos suite**.
 
 ## Configuration
 

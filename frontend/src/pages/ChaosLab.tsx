@@ -1,4 +1,4 @@
-// PAGE 5 - Chaos Replay Lab: deterministic failure injection with recovery reports.
+// Chaos Lab: deterministic failure injection with recovery reports.
 import { useCallback, useEffect, useState } from 'react'
 import {
   AlertOctagon, CheckCircle2, Clock, FlaskConical, GitCompareArrows, HelpCircle, MessageSquareWarning, PlayCircle,
@@ -91,7 +91,7 @@ export default function ChaosLab() {
                   <PlayCircle size={14} /> {running === f.type ? 'Replaying…' : 'Replay'}
                 </button>
                 <button className="btn-warn" disabled={!isActive} title={isActive ? 'Inject into the live execution' : 'Start a workflow to inject live'}
-                  onClick={() => injectLive(f.type)}>Live</button>
+                  onClick={() => injectLive(f.type)}>Inject live</button>
               </div>
             </div>
           )

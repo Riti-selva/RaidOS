@@ -2,13 +2,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  PauseCircle, Play, PlayCircle, PlugZap, RotateCcw, ShieldAlert, Square, WifiOff,
+  PauseCircle, Play, PlayCircle, PlugZap, RotateCcw, ShieldAlert, Square, Swords, WifiOff,
 } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
 import type { Workflow } from '../types'
-import { Badge, Empty, KV, PageHeader, Panel } from '../components/ui'
+import { Badge, DemoBar, Empty, KV, PageHeader, Panel } from '../components/ui'
 import SimulatorPanel from '../components/SimulatorPanel'
 import WorkflowCanvas from '../components/WorkflowCanvas'
 import { LogView, RecoveryList, StepTable } from '../components/Journal'
@@ -38,6 +38,19 @@ export default function LiveMonitor() {
   const ex = live?.execution
   const id = ex?.id ?? ''
   const status = ex?.status
+
+  // "Disconnect at next battle": fire the network failure the moment a battle starts,
+  // so the main demo (disconnect mid-battle) lands at the right time every time.
+  const [armed, setArmed] = useState(false)
+  const simState = live?.simulator.state
+  useEffect(() => {
+    if (!armed || simState !== 'BATTLE_ACTIVE' || !id) return
+    setArmed(false)
+    api.chaosInjectLive('network_disconnect', id)
+      .then(() => { toast(`Connection cut during ${live?.simulator.battle_id ?? 'the battle'}. Open Recovery to reconnect.`, 'warn'); refresh() })
+      .catch(e => toast(errorMessage(e), 'error'))
+  }, [armed, simState, id, live?.simulator.battle_id, refresh, toast])
+  useEffect(() => { if (status !== 'RUNNING') setArmed(false) }, [status])
   const counts = live?.step_counts ?? {}
   const done = (counts.VERIFIED ?? 0)
   const pending = (counts.PENDING ?? 0) + (counts.STARTED ?? 0) + (counts.COMPLETED ?? 0)
@@ -45,7 +58,7 @@ export default function LiveMonitor() {
 
   return (
     <div>
-      <PageHeader title="Live Run" subtitle="Updates arrive over a WebSocket after every proof-carrying step. Inject failures while it runs and watch RaidOS reconcile."
+      <PageHeader title="Live Run" subtitle="Every step is written down, performed, then proven. The page updates live after each step."
         actions={<>
           {!isActive && (
             <>
@@ -59,25 +72,35 @@ export default function LiveMonitor() {
             <button className="btn-ghost" disabled={busy || status !== 'RUNNING'} onClick={() => act(() => api.pause(id))}><PauseCircle size={14} /> Pause</button>
             <button className="btn-success" disabled={busy || status !== 'PAUSED'} onClick={() => act(() => api.resume(id))}><PlayCircle size={14} /> Resume</button>
             <button className="btn-danger" disabled={busy} onClick={() => act(() => api.stop(id))}><Square size={14} /> Stop</button>
-            <span className="mx-1 h-6 w-px bg-ink-600" />
-            <button className="btn-warn" disabled={busy || !live?.simulator.network_up} onClick={() => act(() => api.chaosInjectLive('network_disconnect', id).then(r => ({ message: r.message })))}><WifiOff size={14} /> Inject Network Failure</button>
-            <button className="btn-warn" disabled={busy || status !== 'RUNNING'} onClick={() => act(() => api.chaosInjectLive('backend_restart', id).then(r => ({ message: r.message })))}><RotateCcw size={14} /> Restart Backend Simulation</button>
           </>}
         </>} />
 
-      {!live ? <Empty>No execution yet. Pick a workflow and press <b>Start</b>.</Empty> : (
+      {!live ? <Empty>No run yet. Pick a workflow and press <b>Start</b>, or use <b>Quick Start</b> on the Overview.</Empty> : (
         <>
+          {/* Demo controls: failures are caused on purpose so judges can watch recovery.
+              In a real deployment they happen by themselves and recovery is automatic. */}
+          {isActive && (
+            <DemoBar>
+              <button className={armed ? 'btn-primary' : 'btn-warn'} disabled={busy || !live.simulator.network_up || status !== 'RUNNING'}
+                onClick={() => setArmed(a => !a)} title="Cuts the connection while a battle is running (now, or as soon as the next one starts)">
+                <Swords size={14} /> {armed ? 'Armed: waiting for a battle… (click to cancel)' : 'Disconnect during a battle'}
+              </button>
+              <button className="btn-warn" disabled={busy || !live.simulator.network_up} onClick={() => act(() => api.chaosInjectLive('network_disconnect', id).then(r => ({ message: r.message })))}><WifiOff size={14} /> Disconnect now</button>
+              <button className="btn-warn" disabled={busy || status !== 'RUNNING'} onClick={() => act(() => api.chaosInjectLive('backend_restart', id).then(r => ({ message: r.message })))}><RotateCcw size={14} /> Crash &amp; restart backend</button>
+            </DemoBar>
+          )}
+
           {/* attention banners */}
           {status === 'WAITING_RECONNECT' && live.session && (
-            <Banner tone="red" icon={<WifiOff size={16} />} text="Connection lost. RaidOS stopped issuing actions and persisted the journal. Waiting for reconnection.">
-              <Link className="btn-ghost" to="/sessions">Open Session Continuity</Link>
+            <Banner tone="red" icon={<WifiOff size={16} />} text={`Connection lost${live.session.raid_id && live.session.session_status === 'ACTIVE' ? ` during battle ${live.session.raid_id}` : ''}. RaidOS stopped issuing actions and saved the journal. It reconnects automatically when the network returns.`}>
+              <Link className="btn-ghost" to="/sessions">Open Recovery</Link>
               <button className="btn-success" onClick={() => act(() => api.reconnect(live.session!.session_id))}><PlugZap size={14} /> Reconnect now</button>
             </Banner>
           )}
           {status === 'PAUSED' && ex?.pause_reason && (
             <Banner tone="orange" icon={<ShieldAlert size={16} />} text={ex.pause_reason}>
               {ex.pending_confirmation && <button className="btn-warn" onClick={() => act(() => api.confirm(id))}>Confirm simulated purchase</button>}
-              {ex.manual_verification_required && <Link className="btn-ghost" to="/sessions">Verify session manually</Link>}
+              {ex.manual_verification_required && <Link className="btn-ghost" to="/sessions">Verify on Recovery page</Link>}
             </Banner>
           )}
 
@@ -152,3 +175,4 @@ function Banner({ tone, icon, text, children }: { tone: 'red' | 'orange'; icon: 
     </div>
   )
 }
+
