@@ -7,7 +7,7 @@ import { api, errorMessage } from '../services/api'
 import type { ExecutionSummary, RunReport } from '../types'
 import { Badge, Empty, Panel } from '../components/ui'
 import { JournalModal } from '../components/Journal'
-import { AnalyticsView, Compare, Replay } from '../components/ReportTabs'
+import { AnalyticsView, AuditLog, Compare, Replay } from '../components/ReportTabs'
 import { MascotSays } from '../components/art/Mascot'
 import { compactNumber, dateTimeOf } from '../utils/format'
 
@@ -19,7 +19,7 @@ export default function History() {
   const [params, setParams] = useSearchParams()
   const [report, setReport] = useState<RunReport | null>(null)
   const [journalFor, setJournalFor] = useState<string | null>(null)
-  const [tab, setTab] = useState<'report' | 'replay' | 'compare' | 'analytics'>('report')
+  const [tab, setTab] = useState<'report' | 'replay' | 'compare' | 'analytics' | 'audit'>('report')
   const selected = params.get('run') ?? rows[0]?.id ?? null
 
   const load = () => api.executions().then(r => { setRows(r); setError('') }).catch(e => setError(errorMessage(e)))
@@ -66,13 +66,13 @@ export default function History() {
 
         <div>
           <div className="mb-3 flex flex-wrap gap-1 border-b border-ink-700">
-            {([['report', 'Run report'], ['replay', 'Replay'], ['compare', 'Compare'], ['analytics', 'Analytics']] as const).map(([k, l]) => (
+            {([['report', 'Run report'], ['replay', 'Replay'], ['compare', 'Compare'], ['analytics', 'Analytics'], ['audit', 'Audit log']] as const).map(([k, l]) => (
               <button key={k} onClick={() => setTab(k)} className={`relative px-3 py-2 font-pixel text-[11.5px] uppercase tracking-wider ${tab === k ? 'text-slate-100' : 'text-slate-500 hover:text-slate-200'}`}>
                 {l}{tab === k && <span className="absolute -bottom-px left-2 right-2 h-[2px] bg-[#E8301F]" />}
               </button>
             ))}
           </div>
-          {tab === 'analytics' ? <AnalyticsView /> : !selected ? <Panel><Empty>Pick a run</Empty></Panel> : !report ? <Panel><Empty>Loading report…</Empty></Panel> : (
+          {tab === 'audit' ? <AuditLog /> : tab === 'analytics' ? <AnalyticsView /> : !selected ? <Panel><Empty>Pick a run</Empty></Panel> : !report ? <Panel><Empty>Loading report…</Empty></Panel> : (
             tab === 'replay' ? <Replay runId={selected} /> :
             tab === 'compare' ? <Compare runs={rows} first={report} /> :
             <ReportCard r={report} onJournal={() => setJournalFor(report.execution_id)} />

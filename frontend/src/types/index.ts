@@ -333,3 +333,6 @@ export interface Analytics {
   per_run: { id: string; name: string; status: string; raids: number; recoveries: number; manual: number; started_at: string }[]
 }
 export interface RunParams { overrides: Record<string, number | string>; history: { at: string; changes: Record<string, unknown>; raid: number }[]; total_raids: number; strategies: string[] }
+
+export interface AuditEntry { id: number; actor: string; action: string; target: string | null; outcome: string; detail: Record<string, unknown>; created_at: string }
+export interface CheckpointT { id: number; raid: number; step_seq: number; raids_completed: number; data: Record<string, unknown>; created_at: string }

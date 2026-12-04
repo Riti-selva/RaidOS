@@ -9,6 +9,7 @@ import type { ChaosTest } from '../types'
 import { Badge, Empty, Panel } from '../components/ui'
 import { MascotSays } from '../components/art/Mascot'
 import { Confetti } from '../components/art/Effects'
+import CustomDrill from '../components/CustomDrill'
 import { GROUP_STYLE, SCENARIOS, scenarioOf, type Scenario, type ScenarioGroup } from '../utils/scenarios'
 import { dateTimeOf } from '../utils/format'
 
@@ -122,6 +123,8 @@ export default function ScenarioLab() {
           )
         })}
       </div>
+
+      <CustomDrill onResult={t => { setSelected(t); loadHistory(); setTimeout(() => document.getElementById('comic')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }} />
 
       <div id="comic">
         {selected ? <ComicStrip test={selected} /> : (

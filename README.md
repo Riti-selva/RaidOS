@@ -30,35 +30,45 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Chaos Replay Lab.** 10 failure types (including deployment rejected and dry spell) plus the 3 session cases, deterministic replays, live injection, and a test report.
 - **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
 
-## Proposal → prototype
+## The 20 required features: where they are and how to see them
 
-| Proposed feature | Where it is in the prototype |
-|---|---|
-| Custom workflow builder | Workflows page (React Flow, 12 node types, templates, Plan B branches) |
-| Real-time execution & live dashboard | Arena page, WebSocket updates after every step |
-| Dual-state reconciliation (RESUME / VERIFY / RETRY / PAUSE / COMPLETE) | `reconciliation_engine.py`, `recovery_engine.py` |
-| Proof-carrying execution, step statuses, idempotency keys | `execution_engine.py`, `proof_engine.py` |
-| Write-ahead journal | STARTED is committed before any action is sent |
-| Session Continuity Manager (active / ended / unknown) | `session_manager.py`, Recovery page |
-| Game application crash / freeze recovery | `game_recovery.py`: controlled restart (limited tries), then verify; manual pause if it won't start |
-| RaidOS dashboard crash recovery | `CrashGuard`: the engine keeps running; "Restore view" rebuilds the screen from the journal |
-| Backend crash recovery | startup recovery reconciles every unfinished run |
-| Worker crash recovery with leases + fencing tokens | `acquire_lease` / `renew_lease`; a replaced worker is fenced out |
-| Database and game server failure handling | Shield: safe mode "no journal, no action"; Session Continuity for the game server |
-| Workflow Fixate (immutable versions) | every save is a new version; runs stay pinned |
-| Live workflow modification | Arena → Live changes (loot target, strategy, raid count, gold) for the running run only |
-| Automatic rollback (Saga) | `operator.rollback`: idempotent compensations in reverse order; battles are kept as not undoable |
-| Recovery decision engine with explanations | every decision is stored with its reason and shown as an animation |
-| Human-in-the-loop recovery | Arena → Your call: it happened / it did not happen / roll back / cancel |
-| Evidence and audit trail | proof per step (simulator event + observation snapshot), recovery history |
-| Replay and debugging | Reports → Replay (step through a run, jump to problem steps) and Compare (two runs side by side) |
-| Chaos testing | Drills: 16 deterministic scenarios incl. game crash and freeze |
-| Recovery score and analytics | Reports → Analytics: score, recovery time, duplicates prevented, manual cases |
-| Safety and resource limits | retry, restart, Plan B, search, spend and raid limits, run timeout, emergency stop |
+| # | Feature | Where in the code | How to see / test it |
+|---|---|---|---|
+| 1 | Drag-and-drop workflow builder | `pages/WorkflowBuilder.tsx` (React Flow, 12 node types, templates, Plan B branches) | **Workflows** page |
+| 2 | Real-time execution dashboard | `runner.py` + WebSocket `/ws/executions/live` | **Arena** page updates after every step |
+| 3 | Write-ahead journal + persistent checkpoints | STARTED is committed before an action is sent; `Checkpoint` written after every verified raid in the same transaction | Reports → Replay → 💾 checkpoint buttons |
+| 4 | Proof-carrying execution | `proof_engine.py` step contracts; every `ExecutionStep` stores id, action, precondition, expected result, verification rule, retry policy, timestamps, evidence | Arena → click a journal row |
+| 5 | Step states PENDING, STARTED, COMPLETED, VERIFIED, FAILED, UNKNOWN | `core/enums.py` | only VERIFIED counts as done |
+| 6 | Dual-state reconciliation | `reconciliation_engine.py`: intent vs journal vs observed game + evidence | Recovery → "How RaidOS decided" |
+| 7 | RESUME / VERIFY / RETRY / PAUSE / COMPLETE | `recovery_engine.py` (pure rules) | every decision is stored with its reason |
+| 8 | Idempotency keys | one key per logical action; retries reuse it; the simulator records every key | Reports → "repeated actions: 0" |
+| 9 | Session Continuity (active / ended / unknown) | `session_manager.py` | Recovery → Try it yourself |
+| 10 | Game crash, freeze, internet loss, worker crash, backend restart, database and game-server failure | `game_recovery.py`, `session_manager.py`, `runner.py` watchdog, `startup_recovery`, `failsafe.py` safe mode, real network game server | Shield page drills, Drills menu |
+| 11 | Worker leases + fencing tokens | `acquire_lease` / `renew_lease`; outdated workers raise `FencedOut` | Audit log: `worker_fenced_out`, `watchdog_restart` |
+| 12 | Immutable workflow versions | every save = new `WorkflowVersion`; runs keep their pinned version | edit a workflow during a run |
+| 13 | Safe live parameter changes | `operator.modify` (loot target, strategy, raid count, gold) for the run only | Arena → Live changes |
+| 14 | Saga rollback | `operator.rollback`: idempotent compensations in reverse order; battles kept as not undoable | Arena → Your call → Roll back |
+| 15 | Human approval when uncertain | `operator.decide`: it happened / it did not happen / roll back / cancel | Arena → Your call |
+| 16 | Evidence + audit logs | step evidence and recovery events; `AuditLog` for every operator request and every automatic safety action | Reports → Audit log |
+| 17 | Replay and debugging | journal replay with checkpoints, problem-step jumping, run comparison | Reports → Replay, Compare |
+| 18 | Configurable chaos testing | 16 built-in scenarios + `/api/chaos/custom` (raids, raid it strikes in, seed, intensity, failing restarts) | Drills → Build your own drill |
+| 19 | Recovery analytics | recovery score, recovery time, duplicates prevented, manual cases | Reports → Analytics |
+| 20 | Safety limits, timeouts, emergency stop | retry, verify, restart, Plan B, search, spend and raid limits, run timeout, Stop all | Settings, toolbar → Stop all |
 
-**Technology note.** The proposal lists Node.js, PostgreSQL, Redis + BullMQ. The hackathon prototype implements the same ideas with Python/FastAPI, SQLite in WAL mode (persistent journal, checkpoints, versions) and in-process asyncio workers with leases and fencing tokens instead of a Redis queue. The engine only talks to the database through SQLAlchemy, so moving to PostgreSQL is a connection-string change; a queue such as BullMQ or Redis would replace the in-process runner.
+### Critical recovery rules and where they are enforced
 
-**Design.** The UI follows a red and black pixel-art game presentation layout (framed screen, menu bar, page counter, slides). All characters and art are original drawings made for RaidOS. The font is Inter.
+- **Never blindly retry an uncertain action.** In-flight steps (STARTED/COMPLETED/UNKNOWN) always go through reconciliation; RETRY only when the simulator proves the action never arrived (`recovery_engine.decide`).
+- **Only VERIFIED steps count.** Raids, checkpoints and reports count verified steps only (`step_effects.finalize_verified_step`).
+- **Intent before action.** STARTED is committed before `perform()` (`execution_engine.run_step`, step 9).
+- **Reconcile after any restart.** `startup_recovery` runs on every backend start; the watchdog reconciles before giving a run to a new worker; the database failsafe reconciles when the journal is writable again.
+- **Unknown state → UNKNOWN + PAUSE.** Session status UNKNOWN or conflicting evidence pauses with manual verification.
+- **Game can't restore the session → verify or ask.** After a game-app restart the real state is verified; if the app won't start after the restart limit, RaidOS pauses for a person.
+- **Outdated workers can't act.** Fencing token checked before every step and lease renewal.
+- **Versions are immutable.** Saving never edits an existing version; live changes are overrides on the run, not edits.
+
+**Technology note.** The original proposal named Node.js, PostgreSQL and Redis + BullMQ. The prototype implements the same design with Python/FastAPI, SQLite in WAL mode (synchronous=FULL) and in-process asyncio workers with leases and fencing tokens. Persistence goes through SQLAlchemy, so PostgreSQL is a connection-string change; a Redis/BullMQ queue would replace the in-process runner.
+
+**Design.** Red and black pixel-art presentation layout (framed screen, menu bar, page counter, slides) with original pixel characters, presentation-style animations and the Inter font.
 
 ## Project structure
 
@@ -90,7 +100,7 @@ raidos/
 │   │   │   ├── chaos_engine.py          deterministic replays + live injection
 │   │   │   ├── journal.py / serializers.py / runner.py
 │   │   └── websocket/manager.py
-│   ├── tests/                   71 pytest tests
+│   ├── tests/                   76 pytest tests
 │   └── requirements.txt
 ├── frontend/                    React · TypeScript · Vite · Tailwind · React Flow
 │   └── src/ pages/ components/ nodes/ context/ hooks/ services/ types/ utils/
@@ -132,6 +142,8 @@ Open **http://localhost:5173**.
 
 ## Tests
 
+Automated (no servers needed):
+
 ```powershell
 cd backend
 .\.venv\Scripts\python -m pytest -v
@@ -143,20 +155,30 @@ npm test
 npm run build
 ```
 
-The backend tests cover normal execution, multiple raids, workflow version fixation, backend restart recovery, network disconnect/reconnect, the three session cases, duplicate-action prevention, proof verification, popups, the low-loot branch, emergency stop, conflicting journal/simulator state, delayed responses, and gem-spend confirmation. Most important: **a previously verified action is never executed again after a simulated crash.**
+**76 backend tests** cover: normal and multi-raid runs, proof verification, version pinning, backend restart and worker interruption, delayed responses, disconnects and the three session cases, game-app crash and freeze (including a game that never restarts), fencing of outdated workers, database safe mode, Plan B, maintenance back-off, live parameter changes, Saga rollback (refunded once only), human approval, run timeouts, checkpoints (and a journal behind its checkpoint pausing), the audit trail, configurable chaos, Autopilot, the Real Game Companion and settings. Most important: **a previously verified action is never executed again after a crash.**
+
+Chaos suite in the app: Drills → **Run every scenario** (16 scenarios), or **Build your own drill** for any failure, raid, seed and intensity.
+
+Real failure tests (with both servers running):
+
+1. **Backend process killed mid-battle:** start a run, wait for a battle, close the backend terminal (or `Ctrl+C`), start it again. Startup recovery reconciles and the run finishes with *repeated actions: 0* (Reports).
+2. **Worker killed / frozen:** Shield → *Kill the worker* or *Freeze the worker*. The watchdog replaces it within seconds (Audit log: `watchdog_restart`).
+3. **Database failure:** Shield → *Database outage*. No game action is sent until *Bring the database back*; then RaidOS reconciles.
+4. **Game app crash / freeze:** Shield or toolbar Drills → *Game app crash* / *freeze*: RESTART, then the real state is verified.
+5. **Game server failure (real network):** run the game server as its own process (Settings → Game connection), then close its window mid-battle.
+
+Verified during development: a real hard kill of the backend in the middle of the raid-3 battle finished 10/10 raids, 111/111 steps verified, 10 deployments for 10 battles, 0 repeated actions; a single run surviving a killed worker, a frozen worker, a database outage and a game-app crash also finished 10/10 with 0 repeated actions.
 
 ## Demo
 
 See **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**. Short version:
 
-1. Toolbar → **Quick Start**
-2. Let 3 raids finish
-3. Live Arena → Drills → **Disconnect during a battle**
-4. Recovery → **Reconnect** → decision `RESUME` (same battle, no redeploy)
-5. Deployments = battles: nothing repeated
-6. Reports → open the run
-
-Extra demos: the three cases on Recovery, **Crash & restart backend**, and **Run full chaos suite**.
+1. Home → **Start 10 raids** (or Quick start in the bottom bar)
+2. Arena → Drills → **Disconnect during a battle** → Recovery → **Reconnect**: RESUME, same battle, no redeploy
+3. Shield → **Game app crash** → RESTART, then COMPLETE without resending
+4. Arena → **Live changes**: raise the loot target while it runs
+5. Drills → **Build your own drill**
+6. Reports → Run report, **Replay** (with checkpoints), **Analytics**, **Audit log**
 
 ## Configuration
 
@@ -164,7 +186,9 @@ Copy `.env.example` to `.env`. Every setting has a safe default, and there are n
 
 ## Limitations
 
-- Single live execution at a time, because there is one simulator "village".
-- The simulator is a deterministic state machine, not a game. OpenCV/PaddleOCR screen recognition is left as a future extension point (an observation adapter would replace `Simulator.observe()`).
-- The runner is in-process asyncio. That is fine for a demo, but production would use a separate worker process.
-- No authentication. It is a local hackathon prototype.
+- Runs against the built-in deterministic simulator (or the same simulator as a separate network server). It never automates a real game: real games such as Clash of Clans forbid bots. The **Real Game** companion supports real play by keeping the journal and advising, without automating it.
+- Live battle recovery in a real game would depend on the game exposing session and state information; the `GameAdapter` interface (`app/adapters`) marks where a vision adapter (OpenCV/OCR) would plug in.
+- One live execution at a time (one simulated village). Chaos drills run on separate practice villages.
+- Workers are in-process asyncio tasks with leases and fencing tokens; a multi-machine deployment would move them to a queue (Redis/BullMQ) and the journal to PostgreSQL.
+- Saga rollback covers resource spending and leaving an un-attacked base; a started battle cannot be undone and is kept on record.
+- No authentication: local hackathon prototype.

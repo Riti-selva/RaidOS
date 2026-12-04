@@ -3,7 +3,7 @@
 import axios, { AxiosError } from 'axios'
 import type {
   ActionResult, ChaosTest, DashboardStats, ExecutionDetail, ExecutionSummary, Graph,
-  AdapterInfo, Analytics, AppSettings, RunParams, CompanionAdvice, CompanionSessionT, JournalStep, SystemHealth, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
+  AdapterInfo, Analytics, AuditEntry, CheckpointT, AppSettings, RunParams, CompanionAdvice, CompanionSessionT, JournalStep, SystemHealth, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
 } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 30000 })
@@ -97,6 +97,11 @@ export const api = {
   companionTrouble: (id: string, what: string) =>
     http.post<{ advice: CompanionAdvice; session: CompanionSessionT }>(`/companion/sessions/${id}/trouble`, { what }).then(r => r.data),
   companionEnd: (id: string) => http.post<CompanionSessionT>(`/companion/sessions/${id}/end`).then(r => r.data),
+
+  audit: (actor?: string) => http.get<AuditEntry[]>('/dashboard/audit', { params: { limit: 300, actor: actor || undefined } }).then(r => r.data),
+  checkpoints: (id: string) => http.get<CheckpointT[]>(`/dashboard/checkpoints/${id}`).then(r => r.data),
+  chaosCustom: (body: { chaos_type: string; raids: number; at_raid: number; seed: number; intensity?: number | null; restart_failures: number }) =>
+    http.post<ChaosTest>('/chaos/custom', body).then(r => r.data),
 
   // operator tools
   analytics: () => http.get<Analytics>('/dashboard/analytics').then(r => r.data),

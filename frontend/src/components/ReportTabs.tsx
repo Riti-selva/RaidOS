@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
-import type { Analytics, ExecutionSummary, JournalStep, RecoveryEvent, RunReport } from '../types'
+import type { Analytics, AuditEntry, CheckpointT, ExecutionSummary, JournalStep, RecoveryEvent, RunReport } from '../types'
 import { Badge, Empty, Panel } from './ui'
 import { compactNumber, timeOf } from '../utils/format'
 
@@ -15,6 +15,8 @@ export function Replay({ runId }: { runId: string }) {
   const [err, setErr] = useState('')
 
   useEffect(() => { setData(null); setI(0); setPlaying(false); api.journal(runId).then(setData).catch(e => setErr(errorMessage(e))) }, [runId])
+  const [cps, setCps] = useState<CheckpointT[]>([])
+  useEffect(() => { api.checkpoints(runId).then(setCps).catch(() => setCps([])) }, [runId])
   const steps = data?.steps ?? []
   useEffect(() => {
     if (!playing) return
@@ -41,6 +43,16 @@ export function Replay({ runId }: { runId: string }) {
         <span className="ml-auto font-pixel text-[11px] text-slate-400">step {i + 1}/{steps.length}</span>
       </div>
       <input type="range" min={0} max={steps.length - 1} value={i} onChange={e => { setPlaying(false); setI(Number(e.target.value)) }} className="w-full accent-[#E8301F]" />
+      {cps.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <span className="label">Checkpoints</span>
+          {cps.map(c => {
+            const k = steps.findIndex(x => x.seq === c.step_seq)
+            return <button key={c.id} className="btn-ghost !px-2 !py-0.5 !text-[11px]" onClick={() => { setPlaying(false); if (k >= 0) setI(k) }}
+              title={`saved ${timeOf(c.created_at)}`}>💾 raid {c.raid}</button>
+          })}
+        </div>
+      )}
       <div className="flex h-3 w-full overflow-hidden border border-ink-700">
         {steps.map((x, k) => (
           <span key={k} className="h-full flex-1" title={`${x.seq} ${x.node_key} ${x.status}`}
@@ -187,6 +199,54 @@ export function AnalyticsView() {
         )}
         <div className="mt-2 flex gap-4 text-[12.5px] text-slate-500"><span><span className="mr-1 inline-block h-2.5 w-2.5 bg-[#E8301F]" />automatic</span><span><span className="mr-1 inline-block h-2.5 w-2.5 bg-[#FFB020]" />needed a person</span></div>
       </Panel>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- Audit log
+const ACTOR_TONE: Record<string, string> = { operator: 'sky', system: 'violet', autopilot: 'green' }
+
+export function AuditLog() {
+  const [rows, setRows] = useState<AuditEntry[] | null>(null)
+  const [actor, setActor] = useState('')
+  useEffect(() => {
+    const load = () => api.audit(actor).then(setRows).catch(() => setRows([]))
+    load()
+    const t = setInterval(load, 4000)
+    return () => clearInterval(t)
+  }, [actor])
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="label">Who</span>
+        {[['', 'Everyone'], ['operator', 'People'], ['system', 'RaidOS safety'], ['autopilot', 'Autopilot']].map(([k, l]) => (
+          <button key={k} onClick={() => setActor(k)} className={actor === k ? 'btn-primary !py-1' : 'btn-ghost !py-1'}>{l}</button>
+        ))}
+        <span className="ml-auto text-[13px] text-slate-500">Every state-changing request and every automatic safety action, newest first</span>
+      </div>
+      {!rows ? <Empty>Loading…</Empty> : rows.length === 0 ? <Empty>No entries yet.</Empty> : (
+        <div className="max-h-[560px] overflow-auto border border-ink-700">
+          <table className="w-full text-left text-[13.5px]">
+            <thead className="sticky top-0 bg-ink-900 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-ink-700"><th className="px-3 py-2">When</th><th>Who</th><th>Action</th><th>Target</th><th>Result</th><th className="pr-3">Details</th></tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.id} className="border-b border-ink-800">
+                  <td className="whitespace-nowrap px-3 py-1.5 font-mono text-[12px] text-slate-400">{timeOf(r.created_at)}</td>
+                  <td><Badge value={r.actor} tone={ACTOR_TONE[r.actor] ?? 'gray'} dot={false} /></td>
+                  <td className="font-mono text-[12.5px] text-slate-200">{r.action}</td>
+                  <td className="font-mono text-[12px] text-slate-400">{r.target ?? '—'}</td>
+                  <td><Badge value={r.outcome === 'ok' ? 'OK' : 'REJECTED'} tone={r.outcome === 'ok' ? 'green' : 'red'} dot={false} /></td>
+                  <td className="max-w-[320px] truncate pr-3 text-[12px] text-slate-500" title={JSON.stringify(r.detail)}>
+                    {Object.entries(r.detail).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') || '—' : String(v)}`).join(' · ')}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   )
 }
