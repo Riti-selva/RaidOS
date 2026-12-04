@@ -1,7 +1,7 @@
-// App shell: sidebar navigation + top status bar.
+// App shell in the "Field Journal" style: cream sidebar + parchment workspace.
 import { NavLink, Outlet } from 'react-router-dom'
 import {
-  Activity, FlaskConical, GitBranch, History, LayoutDashboard, OctagonX, RadioTower, Wifi, WifiOff,
+  BookOpen, FlaskConical, GitBranch, LayoutDashboard, NotebookPen, OctagonX, PlayCircle, RotateCcw, Wifi, WifiOff,
 } from 'lucide-react'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
@@ -9,12 +9,12 @@ import { api, errorMessage } from '../services/api'
 import { Badge } from './ui'
 
 const NAV = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/builder', label: 'Workflow Builder', icon: GitBranch },
-  { to: '/monitor', label: 'Live Monitor', icon: Activity },
-  { to: '/sessions', label: 'Session Continuity', icon: RadioTower },
-  { to: '/chaos', label: 'Chaos Replay Lab', icon: FlaskConical },
-  { to: '/history', label: 'Execution History', icon: History },
+  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/builder', label: 'Workflows', icon: GitBranch },
+  { to: '/monitor', label: 'Live Run', icon: PlayCircle, live: true },
+  { to: '/sessions', label: 'Recovery', icon: RotateCcw },
+  { to: '/history', label: 'Journal', icon: NotebookPen },
+  { to: '/chaos', label: 'Chaos Lab', icon: FlaskConical },
 ]
 
 export default function Layout() {
@@ -33,49 +33,70 @@ export default function Layout() {
 
   return (
     <div className="flex h-full">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-ink-700 bg-ink-900/70">
-        <div className="flex items-center gap-2.5 px-5 py-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 text-sm font-bold text-white shadow-lg shadow-indigo-500/20">R</div>
-          <div>
-            <div className="text-[15px] font-semibold leading-tight text-slate-100">RaidOS</div>
-            <div className="text-[11px] text-slate-500">Verified-state automation</div>
+      <aside className="flex w-56 shrink-0 flex-col justify-between border-r border-ink-700 bg-ink-900 p-4">
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-3 px-2 pt-1">
+            <div className="grid h-9 w-9 place-items-center rounded-lg border border-clay/40 bg-indigo-900 text-indigo-300">
+              <BookOpen size={19} />
+            </div>
+            <div className="flex flex-col">
+              <span className="font-display text-lg font-semibold leading-none text-slate-100">RaidOS</span>
+              <span className="mt-1 font-mono text-[11px] text-slate-400">v2 · Field Journal</span>
+            </div>
           </div>
+          <nav aria-label="Main navigation" className="flex flex-col gap-1">
+            {NAV.map(({ to, label, icon: Icon, end, live: showLive }) => (
+              <NavLink key={to} to={to} end={end}
+                className={({ isActive: a }) => `flex items-center justify-between rounded-lg border px-3 py-2 text-[14px] font-medium transition duration-100 ${a ? 'border-clay/30 bg-indigo-900 text-indigo-300' : 'border-transparent text-slate-200 hover:bg-ink-800'}`}>
+                <span className="flex items-center gap-3"><Icon size={17} />{label}</span>
+                {showLive && isActive && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-900 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />1
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
         </div>
-        <nav className="flex-1 space-y-0.5 px-3">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end}
-              className={({ isActive: a }) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition ${a ? 'bg-indigo-500/15 text-indigo-200' : 'text-slate-400 hover:bg-ink-800 hover:text-slate-200'}`}>
-              <Icon size={16} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="m-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-[11px] leading-relaxed text-amber-200/80">
-          <b className="text-amber-300">Simulator prototype.</b> Every raid, purchase and gem runs inside the built-in mock simulator. RaidOS never touches a real game, account or server.
+
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2 rounded-lg border border-ink-700 bg-ink-950 p-3">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[11px] text-slate-400">Mock village</span>
+              <span className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] font-medium ${backendOnline ? 'border-emerald-400/30 bg-emerald-900 text-emerald-300' : 'border-rose-400/30 bg-rose-900 text-rose-300'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${backendOnline ? 'bg-emerald-400' : 'bg-rose-400'}`} />{backendOnline ? 'Synced' : 'Offline'}
+              </span>
+            </div>
+            <div>
+              <p className="text-[15px] font-semibold text-slate-100">Demo Village</p>
+              <p className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-slate-400">
+                {netUp ? <Wifi size={11} /> : <WifiOff size={11} />} simulator link {netUp ? 'up' : 'down'}
+              </p>
+            </div>
+          </div>
+          <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+            Simulator prototype. Raids, purchases and gems all happen in the built-in mock simulator, never a real game or account.
+          </p>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-ink-700 bg-ink-900/50 px-6 backdrop-blur">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-ink-700 bg-ink-900 px-6">
           <div className="flex min-w-0 items-center gap-3 text-[13px]">
             {ex ? (
               <>
-                <span className="text-slate-500">{isActive ? 'Active' : 'Last'} run</span>
-                <span className="truncate font-medium text-slate-200">{ex.workflow_name}</span>
+                <span className="truncate font-display text-[17px] font-semibold text-slate-100">{ex.workflow_name}</span>
+                <span className="rounded-[4px] border border-ink-700 bg-ink-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-400">#{ex.id.replace('exec-', '').slice(0, 6).toUpperCase()}</span>
                 <Badge value={`v${ex.version_number}`} tone="violet" dot={false} raw />
                 <Badge value={ex.status} />
-                <span className="text-slate-500">Raid {ex.current_raid}/{ex.total_raids}</span>
+                <span className="font-mono text-[12px] text-slate-400">Raid {ex.current_raid}/{ex.total_raids}</span>
               </>
-            ) : <span className="text-slate-500">No executions yet</span>}
+            ) : <span className="text-slate-500">No runs yet</span>}
           </div>
           <div className="flex items-center gap-2">
-            <Badge value={backendOnline ? 'BACKEND ONLINE' : 'BACKEND OFFLINE'} tone={backendOnline ? 'green' : 'red'} />
-            <Badge value={socket === 'open' ? 'LIVE' : 'WS ' + socket.toUpperCase()} tone={socket === 'open' ? 'blue' : 'orange'} />
-            <span className={`flex items-center gap-1 text-xs ${netUp ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {netUp ? <Wifi size={14} /> : <WifiOff size={14} />} {netUp ? 'Sim link up' : 'Sim link down'}
-            </span>
-            <button className="btn-danger ml-2" onClick={emergencyStop} disabled={!isActive} title="Stop every execution immediately">
-              <OctagonX size={14} /> Emergency Stop
+            <Badge value={socket === 'open' ? 'Live' : 'Socket ' + socket} tone={socket === 'open' ? 'green' : 'orange'} raw />
+            <button className="btn-danger" onClick={emergencyStop} disabled={!isActive} title="Stop every execution immediately">
+              <OctagonX size={14} /> Emergency stop
             </button>
           </div>
         </header>

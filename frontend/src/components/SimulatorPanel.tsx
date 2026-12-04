@@ -7,12 +7,12 @@ import { compactNumber } from '../utils/format'
 import { Badge, Progress } from './ui'
 
 const SCREEN_STYLE: Record<string, string> = {
-  HOME: 'from-emerald-900/40 to-ink-900', ARMY_READY: 'from-emerald-900/50 to-ink-900',
-  SEARCHING: 'from-sky-900/40 to-ink-900', MATCH_FOUND: 'from-indigo-900/50 to-ink-900',
-  BATTLE_ACTIVE: 'from-orange-900/50 to-ink-900', BATTLE_ENDED: 'from-violet-900/50 to-ink-900',
-  RESULTS: 'from-violet-900/40 to-ink-900', CONNECTION_LOST: 'from-rose-950/70 to-ink-900',
-  RECONNECTING: 'from-sky-950/60 to-ink-900', SESSION_UNKNOWN: 'from-amber-950/60 to-ink-900',
-  UNEXPECTED_POPUP: 'from-fuchsia-950/60 to-ink-900',
+  HOME: 'from-emerald-900 to-ink-900', ARMY_READY: 'from-emerald-900/80 to-ink-900',
+  SEARCHING: 'from-sky-900/80 to-ink-900', MATCH_FOUND: 'from-indigo-900/80 to-ink-900',
+  BATTLE_ACTIVE: 'from-orange-900/80 to-ink-900', BATTLE_ENDED: 'from-violet-900/80 to-ink-900',
+  RESULTS: 'from-violet-900/80 to-ink-900', CONNECTION_LOST: 'from-rose-950/80 to-ink-900',
+  RECONNECTING: 'from-sky-950/80 to-ink-900', SESSION_UNKNOWN: 'from-amber-950/80 to-ink-900',
+  UNEXPECTED_POPUP: 'from-fuchsia-950/80 to-ink-900',
 }
 
 export default function SimulatorPanel({ sim, controls = true, onChange }: {

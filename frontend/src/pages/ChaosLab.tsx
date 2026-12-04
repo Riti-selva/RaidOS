@@ -70,7 +70,7 @@ export default function ChaosLab() {
 
   return (
     <div>
-      <PageHeader title="Chaos Replay Lab"
+      <PageHeader title="Chaos Lab"
         subtitle="Every replay builds a fresh simulator with a fixed seed, runs a 3-raid workflow, injects the failure during raid 2 and lets RaidOS recover. Same input, same result - every time."
         actions={<button className="btn-primary" onClick={replayAll} disabled={running !== null}><Zap size={14} /> {running === 'all' ? 'Running suite…' : 'Run full chaos suite'}</button>} />
 
@@ -137,7 +137,7 @@ function Report({ test }: { test: ChaosTest }) {
   return (
     <div className="space-y-4 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-base font-semibold text-slate-100">{humanize(r.failure_type)}</span>
+        <span className="font-display text-lg font-semibold text-slate-100">{humanize(r.failure_type)}</span>
         <Badge value={test.passed ? 'RECOVERED CORRECTLY' : 'CHECK FAILED'} tone={test.passed ? 'green' : 'red'} />
         <span className="ml-auto mono text-slate-500">{r.execution_id}</span>
       </div>

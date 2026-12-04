@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
         {toasts.map(t => (
-          <div key={t.id} className="flex items-start gap-2 rounded-lg border border-ink-600 bg-ink-800/95 px-3 py-2.5 text-sm text-slate-200 shadow-xl backdrop-blur">
+          <div key={t.id} className="flex items-start gap-2 rounded-lg border border-ink-600 bg-ink-900 px-3 py-2.5 text-sm text-slate-200 shadow-note">
             <span className="mt-0.5 shrink-0">{icon[t.kind]}</span>
             <span>{t.text}</span>
           </div>

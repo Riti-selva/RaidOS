@@ -30,8 +30,8 @@ export default function WorkflowCanvas({ graph, currentKey, steps, height = 360 
     <div style={{ height }} className="overflow-hidden rounded-lg border border-ink-700 bg-ink-950/60">
       <ReactFlowProvider>
         <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView proOptions={{ hideAttribution: true }}
-          nodesConnectable={false} elementsSelectable={false} panOnScroll minZoom={0.3} colorMode="dark">
-          <Background color="#1c2540" gap={20} />
+          nodesConnectable={false} elementsSelectable={false} panOnScroll minZoom={0.3} colorMode="light">
+          <Background color="#D4CBBC" gap={20} size={1.4} />
           <Controls showInteractive={false} />
         </ReactFlow>
       </ReactFlowProvider>

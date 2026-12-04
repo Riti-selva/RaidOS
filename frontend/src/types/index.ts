@@ -76,6 +76,7 @@ export interface ExecutionSummary {
   manual_verification_required: boolean
   pending_confirmation: string | null
   is_chaos: boolean
+  raid_results?: (BattleResult & { raid: number })[]
   started_at: string | null
   ended_at: string | null
   updated_at: string | null

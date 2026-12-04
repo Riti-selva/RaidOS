@@ -155,7 +155,7 @@ function BuilderInner() {
           <button className="btn-ghost" onClick={newWorkflow}><FilePlus2 size={14} /> New</button>
           <button className="btn-ghost" onClick={save} disabled={busy || (!dirty && !!current)}><Save size={14} /> Save{current ? ' as new version' : ''}</button>
           <button className="btn-primary" onClick={run} disabled={busy || isActive || errors.length > 0} title={isActive ? 'Another execution is active' : ''}>
-            <Play size={14} /> Run workflow
+            <Play size={14} /> Fixate &amp; Run
           </button>
         </div>
       </div>
@@ -182,7 +182,7 @@ function BuilderInner() {
 
         {/* canvas */}
         <div ref={wrapper} className="min-w-0 flex-1" onDragOver={e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move' }} onDrop={onDrop}>
-          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="dark"
+          <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} colorMode="light"
             onNodesChange={c => { onNodesChange(c); if (c.some(x => x.type !== 'select' && x.type !== 'dimensions')) setDirty(true) }}
             onEdgesChange={c => { onEdgesChange(c); if (c.some(x => x.type === 'remove')) setDirty(true) }}
             onConnect={onConnect}
@@ -191,8 +191,8 @@ function BuilderInner() {
             onNodesDelete={() => setSelectedId(null)}
             deleteKeyCode={['Backspace', 'Delete']}
             fitView proOptions={{ hideAttribution: true }}>
-            <Background color="#1c2540" gap={20} />
-            <MiniMap pannable zoomable nodeColor="#28324f" maskColor="rgba(7,11,22,.7)" />
+            <Background color="#D4CBBC" gap={20} size={1.4} />
+            <MiniMap pannable zoomable nodeColor="#DDD5C7" maskColor="rgba(246,241,231,.75)" />
             <Controls />
           </ReactFlow>
         </div>

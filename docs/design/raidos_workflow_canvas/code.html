@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RaidOS — Workflow Canvas</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta-clay': '#C65D3B',
+        'parchment': '#F6F1E7',
+        'cream-card': '#FBF8F2',
+        'charcoal-ink': '#2B2622',
+        'warm-grey': '#7A7066',
+        'moss-green': '#5E7D4A',
+        'mustard': '#D9A441',
+        'brick-red': '#A63D2F',
+        'sticky-note': '#FAF0CA',
+        'sticky-note-border': '#E6D596',
+        'border-warm': '#DDD5C7',
+        'border-strong': '#C7BDB0',
+        'dot-grid': '#D4CBBC',
+        'primary-soft': '#FFEDE8',
+        'success-soft': '#EBF3E4',
+        'warning-soft': '#FDF4DF',
+        'error-soft': '#F9E7E4',
+        'light-primary': '#9F4021',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#496636',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F6F1E7',
+        'light-on-surface': '#2B2622',
+        'light-surface-card': '#FBF8F2',
+        'light-on-surface-card': '#2B2622',
+        'light-surface-recessed': '#EDE6D8',
+        'light-on-surface-recessed': '#2B2622',
+        'light-on-surface-muted': '#615E57',
+        'light-outline': '#DDD5C7',
+        'light-error': '#A63D2F',
+        'light-on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'Georgia', 'serif'],
+        'headline': ['"Fraunces"', 'Georgia', 'serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '15px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .dotted-canvas {
+      background-image: radial-gradient(#D4CBBC 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+    .paper-shadow {
+      box-shadow: 0 2px 6px rgba(43, 38, 34, 0.05), 0 1px 2px rgba(43, 38, 34, 0.04);
+    }
+    .active-node-shadow {
+      box-shadow: 0 4px 12px rgba(198, 93, 59, 0.14), 0 1px 3px rgba(43, 38, 34, 0.05);
+    }
+    .sticky-shadow {
+      box-shadow: 0 4px 10px rgba(43, 38, 34, 0.08), 0 1px 2px rgba(43, 38, 34, 0.04);
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-primary-soft selection:text-light-primary">
+  <div class="min-h-screen flex flex-row">
+  <!-- Compact navigation rail (editor mode) -->
+  <nav aria-label="Main navigation" class="w-16 shrink-0 h-screen sticky top-0 bg-light-surface-card border-r border-border-warm flex flex-col items-center py-lg gap-sm">
+    <div class="w-9 h-9 mb-md rounded-md bg-primary-soft border border-terracotta-clay/40 flex items-center justify-center text-light-primary">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+    </div>
+    <a href="../raidos_workflow_canvas/code.html" title="Workflows" aria-label="Workflows" class="relative w-10 h-10 rounded-md border bg-primary-soft border-terracotta-clay/40 text-light-primary flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">account_tree</span></a><a href="../raidos_live_run/code.html" title="Live Run" aria-label="Live Run" class="relative w-10 h-10 rounded-md border border-transparent text-light-on-surface-muted hover:bg-light-surface-recessed hover:text-light-on-surface flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_circle</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-moss-green ring-2 ring-[#FBF8F2]"></span></a><a href="../raidos_recovery_replay/code.html" title="Recovery" aria-label="Recovery" class="relative w-10 h-10 rounded-md border border-transparent text-light-on-surface-muted hover:bg-light-surface-recessed hover:text-light-on-surface flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restart_alt</span></a><a href="../raidos_journal/code.html" title="Journal" aria-label="Journal" class="relative w-10 h-10 rounded-md border border-transparent text-light-on-surface-muted hover:bg-light-surface-recessed hover:text-light-on-surface flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span></a><a href="../raidos_chaos_lab/code.html" title="Chaos Lab" aria-label="Chaos Lab" class="relative w-10 h-10 rounded-md border border-transparent text-light-on-surface-muted hover:bg-light-surface-recessed hover:text-light-on-surface flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">science</span></a>
+    <a href="#settings" title="Settings" aria-label="Settings" class="mt-auto w-10 h-10 rounded-md flex items-center justify-center text-light-on-surface-muted hover:bg-light-surface-recessed">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span></a>
+  </nav>
+  <div class="flex-1 min-w-0 flex flex-col">
+
+    <!-- Top Bar -->
+    <header class="h-16 shrink-0 bg-light-surface-card border-b border-border-warm px-xl flex items-center justify-between gap-lg">
+      <div class="flex items-center gap-md min-w-0">
+        <div class="flex items-baseline gap-md min-w-0">
+          <span class="font-headline text-headline-md text-light-on-surface shrink-0" data-design-text-token="headline-md">RaidOS</span>
+          <span class="text-border-strong" aria-hidden="true">/</span>
+          <h1 class="font-headline text-headline-md text-light-on-surface truncate" data-design-text-token="headline-md">
+            Workflow Canvas — Dead Base Farm &amp; Wall Dump
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-md shrink-0">
+        <!-- Version Tag: v3 · locked -->
+        <span data-component-id="badge-stamp-locked" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-xs border border-mustard text-charcoal-ink bg-warning-soft font-mono text-mono-sm tracking-wider">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">lock</span>
+          <span data-design-text-token="mono-sm">v3 · locked</span>
+        </span>
+
+        <!-- Run Status Pill -->
+        <span data-component-id="badge-status-running" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-success-soft text-light-secondary border border-moss-green/40">
+          <span class="w-2 h-2 rounded-full bg-moss-green" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Ready · Armed</span>
+        </span>
+
+        <!-- Fixate Button with Lock Icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" id="btn-fixate" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg border border-light-primary paper-shadow hover:bg-terracotta-clay hover:border-terracotta-clay active:translate-y-px transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+          <span id="btn-fixate-text" data-design-text-token="label-lg">Fixate</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Editor Workspace -->
+    <div class="flex-1 flex flex-row min-h-0">
+
+      <!-- Left: Node Library Panel with Draggable Blocks -->
+      <aside aria-label="Node library" class="w-56 shrink-0 bg-light-surface-card border-r border-border-warm p-lg flex flex-col gap-lg">
+        <div class="flex items-center justify-between border-b border-border-warm pb-sm">
+          <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Node Library</h2>
+          <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">8</span>
+        </div>
+
+        <div class="flex flex-col gap-md">
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Preparation</span>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">shield</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Verify Army</span>
+            </div>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">travel_explore</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Search Match</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Logic &amp; Combat</span>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-mustard" aria-hidden="true">diamond</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Loot Condition</span>
+            </div>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">bolt</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Deploy Pattern</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Post-Raid &amp; Loop</span>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">home</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Return &amp; Retrain</span>
+            </div>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">foundation</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Dump Walls</span>
+            </div>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-terracotta-clay cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">repeat</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Loop Counter</span>
+            </div>
+
+            <div draggable="true" class="flex items-center gap-sm p-sm rounded-md bg-light-surface border border-border-warm hover:border-brick-red cursor-grab active:cursor-grabbing transition-colors">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-muted" aria-hidden="true">drag_indicator</span>
+              <span class="material-symbols-outlined text-[18px] text-brick-red" aria-hidden="true">health_and_safety</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" data-design-text-token="body-sm">Crash Watchdog</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-auto pt-md border-t border-border-warm">
+          <p class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">
+            Drag any block onto the dotted canvas to insert a checkpointed step.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Center: Large Dotted-Grid Canvas -->
+      <main aria-label="Workflow dotted-grid canvas" class="flex-1 dotted-canvas relative overflow-auto p-xl">
+
+        <!-- Canvas Toolbar -->
+        <div class="flex items-center justify-between mb-lg">
+          <div class="inline-flex items-center gap-xs bg-light-surface-card border border-border-warm rounded-md p-xs paper-shadow">
+            <span class="px-sm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">7 Steps · 1 Decision</span>
+            <span class="w-px h-4 bg-border-warm" aria-hidden="true"></span>
+            <span class="px-sm font-mono text-mono-sm text-light-secondary" data-design-text-token="mono-sm">Auto-Snap: On</span>
+          </div>
+
+          <div class="inline-flex items-center gap-sm bg-light-surface-card border border-border-warm rounded-md px-md py-xs paper-shadow">
+            <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">100%</span>
+          </div>
+        </div>
+
+        <!-- Serpentine flow: row 1 left→right, row 2 right→left, loop-back on the outside -->
+        <div class="relative w-[720px] h-[640px] mx-auto mt-md">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 720 640" fill="none" aria-hidden="true">
+            <defs>
+              <marker id="ink-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#7A7066" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="clay-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#C65D3B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+              <marker id="moss-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 1 2 L 8 5 L 1 8" fill="none" stroke="#5E7D4A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+            </defs>
+            <!-- 1 → 2 -->
+            <path d="M 210 92 C 228 90, 236 94, 252 92" stroke="#7A7066" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- 2 → 3 (diamond left vertex) -->
+            <path d="M 450 92 C 474 92, 482 115, 500 116" stroke="#7A7066" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- 3 No → back to Search -->
+            <path d="M 596 22 C 594 -14, 358 -16, 352 20" stroke="#C65D3B" stroke-width="1.7" stroke-dasharray="5 4" stroke-linecap="round" marker-end="url(#clay-arrow)"/>
+            <!-- 3 Yes → Deploy -->
+            <path d="M 596 214 C 598 240, 594 266, 596 292" stroke="#5E7D4A" stroke-width="2" stroke-linecap="round" marker-end="url(#moss-arrow)"/>
+            <!-- Deploy → Return (right to left) -->
+            <path d="M 498 362 C 482 360, 470 364, 454 362" stroke="#7A7066" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- Return → Walls -->
+            <path d="M 254 362 C 238 360, 228 364, 214 362" stroke="#7A7066" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- Walls → Loop -->
+            <path d="M 112 446 C 110 468, 114 488, 112 508" stroke="#7A7066" stroke-width="1.8" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- Loop → next raid (outside the cards) -->
+            <path d="M 14 540 C -30 538, -34 96, 8 92" stroke="#7A7066" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round" marker-end="url(#ink-arrow)"/>
+            <!-- Loop → End -->
+            <path d="M 210 540 C 232 538, 248 542, 272 540" stroke="#5E7D4A" stroke-width="1.8" stroke-linecap="round" marker-end="url(#moss-arrow)"/>
+          </svg>
+
+          <span class="absolute left-[420px] -top-[10px] px-sm py-0.5 rounded-xs bg-primary-soft border border-terracotta-clay/40 font-mono text-mono-sm text-light-primary">No → Next base</span>
+          <span class="absolute left-[608px] top-[238px] px-sm py-0.5 rounded-xs bg-success-soft border border-moss-green/40 font-mono text-mono-sm text-light-secondary">Yes → Attack</span>
+          <span class="absolute -left-[64px] top-[220px] px-sm py-0.5 rounded-xs bg-light-surface-card border border-border-warm font-mono text-mono-sm text-light-on-surface-muted whitespace-nowrap">next raid</span>
+
+          <article data-node-id="N1" role="button" tabindex="0" class="canvas-node absolute w-48 bg-light-surface-card text-light-on-surface-card border border-border-warm rounded-md p-md paper-shadow hover:border-border-strong transition-colors cursor-pointer" style="left:16px;top:24px">
+            <span class="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-light-surface-card border border-border-strong font-mono text-[11px] text-light-on-surface-muted flex items-center justify-center">1</span>
+            <header class="flex items-center gap-sm mb-xs">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">shield</span>
+              <h2 class="font-title text-title-md text-light-on-surface-card leading-tight">Verify Army &amp; Spells</h2>
+            </header>
+            <p class="font-body text-body-sm text-light-on-surface-muted mb-sm">84 Goblins · 4 Jump · 3 Invis</p>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted">needs screen: Home</span>
+          </article>
+
+          <article data-node-id="N2" role="button" tabindex="0" class="canvas-node absolute w-48 bg-light-surface-card text-light-on-surface-card border border-border-warm rounded-md p-md paper-shadow hover:border-border-strong transition-colors cursor-pointer" style="left:256px;top:24px">
+            <span class="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-light-surface-card border border-border-strong font-mono text-[11px] text-light-on-surface-muted flex items-center justify-center">2</span>
+            <header class="flex items-center gap-sm mb-xs">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">travel_explore</span>
+              <h2 class="font-title text-title-md text-light-on-surface-card leading-tight">Search for Match</h2>
+            </header>
+            <p class="font-body text-body-sm text-light-on-surface-muted mb-sm">Next delay 1.8s · max 30 skips</p>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted">needs screen: Battle</span>
+          </article>
+
+          <!-- 3: decision diamond (selected) -->
+          <div data-node-id="N3" role="button" tabindex="0" class="canvas-node is-selected absolute left-[516px] top-[36px] w-40 h-40 cursor-pointer flex items-center justify-center">
+            <div class="absolute inset-3 rotate-45 rounded-md bg-light-surface-card border-2 border-terracotta-clay active-node-shadow"></div>
+            <span class="absolute -top-1 left-1 w-6 h-6 rounded-full bg-light-primary text-white font-mono text-[11px] flex items-center justify-center z-10">3</span>
+            <div class="relative z-10 flex flex-col items-center text-center px-sm">
+              <span class="material-symbols-outlined text-[18px] text-light-primary mb-xs" aria-hidden="true">diamond</span>
+              <h2 class="font-title text-label-sm font-semibold text-light-on-surface leading-tight">Gold + Elixir &gt; 800k<br>&amp; Dead Base?</h2>
+            </div>
+          </div>
+
+          <article data-node-id="N4" role="button" tabindex="0" class="canvas-node absolute w-48 bg-light-surface-card text-light-on-surface-card border border-border-warm rounded-md p-md paper-shadow hover:border-border-strong transition-colors cursor-pointer" style="left:500px;top:292px">
+            <span class="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-light-surface-card border border-border-strong font-mono text-[11px] text-light-on-surface-muted flex items-center justify-center">4</span>
+            <header class="flex items-center gap-sm mb-xs">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">swords</span>
+              <h2 class="font-title text-title-md text-light-on-surface-card leading-tight">Execute Deployment</h2>
+            </header>
+            <p class="font-body text-body-sm text-light-on-surface-muted mb-sm">Saved pattern: Sneaky Snipe (Edges)</p>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted">needs screen: Battle</span>
+          </article>
+
+          <article data-node-id="N5" role="button" tabindex="0" class="canvas-node absolute w-48 bg-light-surface-card text-light-on-surface-card border border-border-warm rounded-md p-md paper-shadow hover:border-border-strong transition-colors cursor-pointer" style="left:256px;top:292px">
+            <span class="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-light-surface-card border border-border-strong font-mono text-[11px] text-light-on-surface-muted flex items-center justify-center">5</span>
+            <header class="flex items-center gap-sm mb-xs">
+              <span class="material-symbols-outlined text-[18px] text-light-secondary" aria-hidden="true">home</span>
+              <h2 class="font-title text-title-md text-light-on-surface-card leading-tight">Return Home &amp; Retrain</h2>
+            </header>
+            <p class="font-body text-body-sm text-light-on-surface-muted mb-sm">Quick Train slot 1 · CC check</p>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted">needs screen: Results → Home</span>
+          </article>
+
+          <article data-node-id="N6" role="button" tabindex="0" class="canvas-node absolute w-48 bg-light-surface-card text-light-on-surface-card border border-border-warm rounded-md p-md paper-shadow hover:border-border-strong transition-colors cursor-pointer" style="left:16px;top:292px">
+            <span class="absolute -top-2.5 -left-2.5 w-6 h-6 rounded-full bg-light-surface-card border border-border-strong font-mono text-[11px] text-light-on-surface-muted flex items-center justify-center">6</span>
+            <header class="flex items-center gap-sm mb-xs">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">foundation</span>
+              <h2 class="font-title text-title-md text-light-on-surface-card leading-tight">Dump Loot into Walls</h2>
+            </header>
+            <p class="font-body text-body-sm text-light-on-surface-muted mb-sm">Keep 2M Gold · spend surplus</p>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted">needs screen: Home</span>
+          </article>
+
+          <!-- 7: loop counter -->
+          <article data-node-id="N7" role="button" tabindex="0" class="canvas-node absolute left-[16px] top-[512px] w-48 bg-light-surface-card border border-border-warm rounded-full px-md py-sm paper-shadow flex items-center gap-sm cursor-pointer">
+            <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">repeat</span>
+            <span class="font-title text-title-md">Loop ×10</span>
+            <span class="ml-auto font-mono text-mono-sm text-light-on-surface-muted">0 / 10</span>
+          </article>
+          <span class="absolute left-[280px] top-[524px] inline-flex items-center gap-xs px-md py-xs rounded-full bg-success-soft border border-moss-green/40 font-mono text-mono-sm text-light-secondary">
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">flag</span>End · send report</span>
+
+          <!-- Field note (hand-placed, slightly crooked) -->
+          <aside class="absolute left-[470px] top-[492px] w-56 bg-sticky-note text-charcoal-ink border border-sticky-note-border rounded-md p-md sticky-shadow rotate-[1.5deg]">
+            <header class="flex items-center justify-between mb-xs">
+              <span class="font-title text-title-md text-charcoal-ink">Field Note</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-muted">PINNED</span>
+            </header>
+            <p class="font-body text-body-sm text-charcoal-ink">Retry search max 30 times, then go home and wait 5 min.</p>
+          </aside>
+        </div>
+
+      </main>
+
+      <!-- Right: Properties Panel for Selected Node -->
+      <aside aria-label="Node properties" class="w-72 shrink-0 bg-light-surface-card border-l border-border-warm p-lg flex flex-col gap-lg">
+        <div class="border-b border-border-warm pb-md">
+          <div class="flex items-center justify-between mb-xs">
+            <span id="prop-badge" class="font-mono text-mono-sm text-light-primary" data-design-text-token="mono-sm">NODE-03 · DECISION</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">v3</span>
+          </div>
+          <h2 id="prop-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Condition: Loot &amp; Dead Base
+          </h2>
+          <p id="prop-screen" class="font-mono text-mono-sm text-light-on-surface-muted mt-xs" data-design-text-token="mono-sm">
+            needs screen: Battle
+          </p>
+        </div>
+
+        <!-- Thresholds -->
+        <section class="flex flex-col gap-sm">
+          <h3 class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+            Thresholds
+          </h3>
+          <div class="bg-light-surface border border-border-warm rounded-md p-md flex flex-col gap-md">
+            <label class="flex flex-col gap-xs">
+              <span class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">Min Gold + Elixir</span>
+              <input type="text" value="800,000" class="w-full rounded-sm bg-light-surface-card border border-border-warm px-sm py-xs font-mono text-mono-md text-light-on-surface tabular-nums focus:border-terracotta-clay focus:ring-terracotta-clay">
+            </label>
+            <label class="flex flex-col gap-xs">
+              <span class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">Min Dark Elixir</span>
+              <input type="text" value="6,500" class="w-full rounded-sm bg-light-surface-card border border-border-warm px-sm py-xs font-mono text-mono-md text-light-on-surface tabular-nums focus:border-terracotta-clay focus:ring-terracotta-clay">
+            </label>
+            <div class="flex items-center justify-between pt-xs border-t border-border-warm">
+              <span class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">Dead Base Collectors</span>
+              <span class="font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">≥ 70% Full</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Deployment Pattern Picker -->
+        <section class="flex flex-col gap-sm">
+          <h3 class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+            Deployment Pattern
+          </h3>
+          <div class="grid grid-cols-1 gap-xs">
+            <button type="button" class="pattern-btn flex items-center justify-between px-md py-sm rounded-md bg-primary-soft border border-terracotta-clay text-light-primary font-label text-label-sm text-left">
+              <span data-design-text-token="label-sm">Sneaky Snipe (Edges)</span>
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Active</span>
+            </button>
+            <button type="button" class="pattern-btn flex items-center justify-between px-md py-sm rounded-md bg-light-surface border border-border-warm text-light-on-surface font-label text-label-sm text-left hover:border-border-strong">
+              <span data-design-text-token="label-sm">4-Finger Collector Sweep</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">Fast</span>
+            </button>
+            <button type="button" class="pattern-btn flex items-center justify-between px-md py-sm rounded-md bg-light-surface border border-border-warm text-light-on-surface font-label text-label-sm text-left hover:border-border-strong">
+              <span data-design-text-token="label-sm">Barch Outer Ring</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">Safe</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Gem Budget Limit -->
+        <section class="flex flex-col gap-sm mt-auto pt-md border-t border-border-warm">
+          <h3 class="font-label text-label-sm text-light-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+            Gem Budget Limit
+          </h3>
+          <div class="bg-light-surface border border-border-warm rounded-md p-md flex items-center justify-between">
+            <div>
+              <p class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">≤ 50 Gems / run</p>
+              <p class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">Hard cap · never spent twice after a crash</p>
+            </div>
+            <span class="inline-flex items-center px-sm py-0.5 rounded-full bg-success-soft text-light-secondary border border-moss-green/30 font-label text-label-sm" data-design-text-token="label-sm">
+              Enforced
+            </span>
+          </div>
+        </section>
+      </aside>
+
+    </div>
+  </div>
+  </div>
+
+  <script>
+    (function () {
+      const btnFixate = document.getElementById('btn-fixate');
+      const btnFixateText = document.getElementById('btn-fixate-text');
+      let isFixated = false;
+
+      btnFixate.addEventListener('click', function () {
+        isFixated = !isFixated;
+        btnFixateText.textContent = isFixated ? 'Fixated · v3' : 'Fixate';
+      });
+
+      const patternBtns = document.querySelectorAll('.pattern-btn');
+      patternBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          patternBtns.forEach(function (b) {
+            b.classList.remove('bg-primary-soft', 'border-terracotta-clay', 'text-light-primary');
+            b.classList.add('bg-light-surface', 'border-border-warm', 'text-light-on-surface');
+          });
+          btn.classList.remove('bg-light-surface', 'border-border-warm', 'text-light-on-surface');
+          btn.classList.add('bg-primary-soft', 'border-terracotta-clay', 'text-light-primary');
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

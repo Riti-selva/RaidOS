@@ -98,6 +98,7 @@ class ExecutionSummary(BaseModel):
     manual_verification_required: bool
     pending_confirmation: str | None
     is_chaos: bool
+    raid_results: list[dict[str, Any]] = []
     started_at: str | None
     ended_at: str | None
     updated_at: str | None

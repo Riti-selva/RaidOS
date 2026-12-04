@@ -44,7 +44,7 @@ export default function Dashboard() {
   const ex = live?.execution
   return (
     <div>
-      <PageHeader title="Dashboard" subtitle="Verified-state automation for simulated raid routines. Every action is journaled, proven, and reconciled after failures - never blindly replayed."
+      <PageHeader title="Overview" subtitle="Verified-state automation for simulated raid routines. Every action is journaled, proven, and reconciled after failures - never blindly replayed."
         actions={<>
           <button className="btn-ghost" onClick={() => navigate('/builder')}><GitBranch size={14} /> Open builder</button>
           <button className="btn-primary" onClick={quickStart} disabled={isActive || !sample}>
@@ -65,12 +65,12 @@ export default function Dashboard() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel title="Current workflow" icon={<Activity size={15} />} className="xl:col-span-2"
-          actions={ex && <button className="btn-ghost" onClick={() => navigate('/monitor')}>Open live monitor</button>}>
+          actions={ex && <button className="btn-ghost" onClick={() => navigate('/monitor')}>Open live run</button>}>
           {!ex ? <Empty>No workflow has run yet. Press <b>Quick Start</b> to run the 10-raid sample.</Empty> : (
             <div className="grid gap-5 md:grid-cols-2">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-base font-semibold text-slate-100">{ex.workflow_name}</span>
+                  <span className="font-display text-lg font-semibold text-slate-100">{ex.workflow_name}</span>
                   <Badge value={`v${ex.version_number}`} tone="violet" dot={false} raw />
                   <Badge value={ex.status} />
                 </div>
@@ -106,7 +106,7 @@ export default function Dashboard() {
 
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Panel title="Recent executions" className="xl:col-span-2" bodyClass="p-0"
-          actions={<button className="btn-ghost" onClick={() => navigate('/history')}>View all</button>}>
+          actions={<button className="btn-ghost" onClick={() => navigate('/history')}>Open journal</button>}>
           {recent.length === 0 ? <div className="p-4"><Empty>No executions yet</Empty></div> : (
             <table className="w-full text-left text-[13px]">
               <thead className="text-[11px] uppercase tracking-wider text-slate-500">

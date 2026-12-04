@@ -84,6 +84,7 @@ def execution_summary(ex: WorkflowExecution) -> dict:
         "raids_failed": ex.raids_failed, "recovery_count": ex.recovery_count,
         "pause_reason": ex.pause_reason, "manual_verification_required": ex.manual_verification_required,
         "pending_confirmation": ex.context.get("pending_confirmation"), "is_chaos": ex.is_chaos,
+        "raid_results": ex.context.get("raid_results", []),
         "started_at": iso(ex.started_at), "ended_at": iso(ex.ended_at), "updated_at": iso(ex.updated_at),
     }
 

@@ -1,18 +1,19 @@
-// PAGE 3 - Live Execution Monitor (WebSocket driven).
+// Live Run (WebSocket driven): raid timeline, emulator view, journal and recovery.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Activity, CircleCheck, CircleDashed, CircleX, PauseCircle, Play, PlayCircle, PlugZap, RotateCcw, ShieldAlert, Square, WifiOff,
+  PauseCircle, Play, PlayCircle, PlugZap, RotateCcw, ShieldAlert, Square, WifiOff,
 } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
 import type { Workflow } from '../types'
-import { Badge, Empty, KV, PageHeader, Panel, Progress, StatCard } from '../components/ui'
+import { Badge, Empty, KV, PageHeader, Panel } from '../components/ui'
 import SimulatorPanel from '../components/SimulatorPanel'
 import WorkflowCanvas from '../components/WorkflowCanvas'
 import { LogView, RecoveryList, StepTable } from '../components/Journal'
-import { percent, timeOf } from '../utils/format'
+import { RaidTimeline, LootStrip } from '../components/RaidTimeline'
+import { timeOf } from '../utils/format'
 
 export default function LiveMonitor() {
   const { live, isActive, refresh } = useLive()
@@ -44,7 +45,7 @@ export default function LiveMonitor() {
 
   return (
     <div>
-      <PageHeader title="Live Execution Monitor" subtitle="Updates arrive over a WebSocket after every proof-carrying step. Inject failures while it runs and watch RaidOS reconcile."
+      <PageHeader title="Live Run" subtitle="Updates arrive over a WebSocket after every proof-carrying step. Inject failures while it runs and watch RaidOS reconcile."
         actions={<>
           {!isActive && (
             <>
@@ -80,13 +81,35 @@ export default function LiveMonitor() {
             </Banner>
           )}
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
-            <StatCard label="Raid" value={<>{ex!.current_raid}<span className="text-base text-slate-500">/{ex!.total_raids}</span></>} icon={<Activity size={15} />} hint={<Progress value={percent(ex!.raids_completed, ex!.total_raids)} tone="bg-emerald-500" />} />
-            <StatCard label="Current step" value={<span className="text-lg">{live.current_node?.label ?? '—'}</span>} hint={live.current_node?.type} />
-            <StatCard label="Verified steps" value={done} icon={<CircleCheck size={15} />} accent="text-emerald-300" />
-            <StatCard label="Pending / in flight" value={pending} icon={<CircleDashed size={15} />} accent="text-sky-300" />
-            <StatCard label="Failed / unknown" value={failed} icon={<CircleX size={15} />} accent={failed ? 'text-rose-300' : 'text-slate-100'} />
-            <StatCard label="Recoveries" value={ex!.recovery_count} accent="text-amber-300" hint={`${ex!.raids_failed} lost raids`} />
+          <LootStrip live={live} />
+
+          {/* Mockup layout: emulator screen + "Right now" on the left, raid timeline on the right */}
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            <div className="dotted-canvas flex flex-col gap-4 rounded-lg border border-ink-700 p-4">
+              <SimulatorPanel sim={live.simulator} onChange={refresh} />
+              <div className="panel flex flex-col gap-3 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="label">Right now</span>
+                  <span className="font-mono text-[11px] text-emerald-300">journal saved {timeOf(ex!.updated_at)}</span>
+                </div>
+                <ol className="flex flex-col gap-1.5 font-mono text-[12px]">
+                  {live.logs.slice(-3).map(l => (
+                    <li key={l.id} className="flex gap-3"><span className="w-16 shrink-0 text-slate-500">{timeOf(l.created_at)}</span><span className="text-slate-200">{l.message}</span></li>
+                  ))}
+                  <li className="flex gap-3 text-slate-500"><span className="w-16 shrink-0">next</span><span>{live.current_node ? `${live.current_node.label} · prove, then commit` : 'workflow finished'}</span></li>
+                </ol>
+                <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-ink-700 pt-2 text-[12px] text-slate-500">
+                  <span>Verified <b className="font-mono text-emerald-300">{done}</b></span>
+                  <span>In flight <b className="font-mono text-sky-300">{pending}</b></span>
+                  <span>Failed/unknown <b className={`font-mono ${failed ? 'text-rose-300' : 'text-slate-200'}`}>{failed}</b></span>
+                  <span>Recoveries <b className="font-mono text-amber-300">{ex!.recovery_count}</b></span>
+                </div>
+              </div>
+            </div>
+            <Panel title={`Raid timeline (1 – ${ex!.total_raids})`} bodyClass="max-h-[640px] overflow-auto p-3"
+              actions={<span className="font-mono text-[11px] text-slate-400">step: {live.current_node?.label ?? '—'}</span>}>
+              <RaidTimeline live={live} />
+            </Panel>
           </div>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-3">
@@ -107,12 +130,9 @@ export default function LiveMonitor() {
             </div>
           </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
-            <Panel title="Execution journal (click a row for its proof)" className="xl:col-span-2" bodyClass="max-h-[420px] overflow-auto p-2">
-              <StepTable steps={live.steps} />
-            </Panel>
-            <SimulatorPanel sim={live.simulator} onChange={refresh} />
-          </div>
+          <Panel title="Execution journal (click a row for its proof)" className="mt-4" bodyClass="max-h-[420px] overflow-auto p-2">
+            <StepTable steps={live.steps} />
+          </Panel>
 
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <Panel title="Live execution log" bodyClass="p-2"><LogView logs={live.logs} height="h-80" /></Panel>

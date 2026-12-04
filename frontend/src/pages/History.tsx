@@ -17,7 +17,7 @@ export default function History() {
 
   return (
     <div>
-      <PageHeader title="Execution History" subtitle="Every execution, pinned to the workflow version it ran with. Open one to inspect its proof-carrying journal and recovery report."
+      <PageHeader title="Journal" subtitle="Every execution, pinned to the workflow version it ran with. Open one to inspect its proof-carrying journal and recovery report."
         actions={<button className="btn-ghost" onClick={load}><RefreshCw size={14} /> Refresh</button>} />
       {error && <div className="mb-4 text-sm text-rose-300">{error}</div>}
       <Panel bodyClass="p-0">

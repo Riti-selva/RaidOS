@@ -48,7 +48,7 @@ export default function SessionCenter() {
 
   return (
     <div>
-      <PageHeader title="Session Continuity Center"
+      <PageHeader title="Recovery · Session Continuity"
         subtitle="When the internet drops, RaidOS stops issuing actions, persists the journal, waits, then inspects the simulator's ACTUAL session before deciding what to do." />
 
       <div className="grid gap-4 xl:grid-cols-3">

@@ -1,0 +1,463 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RaidOS — Chaos Lab</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'terracotta-clay': '#C65D3B',
+        'parchment': '#F6F1E7',
+        'cream-card': '#FBF8F2',
+        'charcoal-ink': '#2B2622',
+        'warm-grey': '#7A7066',
+        'moss-green': '#5E7D4A',
+        'mustard': '#D9A441',
+        'brick-red': '#A63D2F',
+        'sticky-note': '#FAF0CA',
+        'sticky-note-border': '#E6D596',
+        'border-warm': '#DDD5C7',
+        'border-strong': '#C7BDB0',
+        'dot-grid': '#D4CBBC',
+        'primary-soft': '#FFEDE8',
+        'success-soft': '#EBF3E4',
+        'warning-soft': '#FDF4DF',
+        'error-soft': '#F9E7E4',
+        'light-primary': '#9F4021',
+        'light-on-primary': '#FFFFFF',
+        'light-secondary': '#496636',
+        'light-on-secondary': '#FFFFFF',
+        'light-surface': '#F6F1E7',
+        'light-on-surface': '#2B2622',
+        'light-surface-card': '#FBF8F2',
+        'light-on-surface-card': '#2B2622',
+        'light-surface-recessed': '#EDE6D8',
+        'light-on-surface-recessed': '#2B2622',
+        'light-on-surface-muted': '#615E57',
+        'light-outline': '#DDD5C7',
+        'light-error': '#A63D2F',
+        'light-on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'xs': '4px',
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '10px',
+        'lg': '14px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'Georgia', 'serif'],
+        'headline': ['"Fraunces"', 'Georgia', 'serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['11px', { lineHeight: '15px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .dotted-canvas {
+      background-image: radial-gradient(#D4CBBC 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+    .paper-shadow {
+      box-shadow: 0 2px 6px rgba(43, 38, 34, 0.05), 0 1px 2px rgba(43, 38, 34, 0.04);
+    }
+    .switch-bevel {
+      box-shadow: 0 4px 0 #C7BDB0, 0 6px 12px rgba(43, 38, 34, 0.06);
+    }
+    .switch-bevel:active {
+      box-shadow: 0 1px 0 #C7BDB0, 0 2px 4px rgba(43, 38, 34, 0.05);
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased selection:bg-primary-soft selection:text-light-primary">
+  <div class="min-h-screen flex flex-row">
+
+    <!-- Left Sidebar Navigation (shared, real links between screens) -->
+    <aside class="w-56 shrink-0 bg-light-surface-card border-r border-border-warm">
+      <div class="sticky top-0 h-screen flex flex-col justify-between p-lg">
+      <div class="flex flex-col gap-xl">
+        <div class="flex items-center gap-md px-sm pt-xs">
+          <div class="w-9 h-9 rounded-md bg-primary-soft border border-terracotta-clay/40 flex items-center justify-center text-light-primary">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-md text-light-on-surface leading-none">RaidOS</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-muted mt-xs">v2.4 · Field</span>
+          </div>
+        </div>
+        <nav aria-label="Main navigation" class="flex flex-col gap-xs">
+          <a href="../raidos_workflow_canvas/code.html" class="flex items-center justify-between px-md py-sm rounded-md border border-transparent text-light-on-surface hover:bg-light-surface-recessed font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">account_tree</span>
+              <span>Workflows</span>
+            </span>
+          </a>
+          <a href="../raidos_live_run/code.html" class="flex items-center justify-between px-md py-sm rounded-md border border-transparent text-light-on-surface hover:bg-light-surface-recessed font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">play_circle</span>
+              <span>Live Run</span>
+            </span><span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-soft text-light-secondary border border-moss-green/30 font-mono text-mono-sm"><span class="w-1.5 h-1.5 rounded-full bg-moss-green animate-pulse" aria-hidden="true"></span>1</span>
+          </a>
+          <a href="../raidos_recovery_replay/code.html" class="flex items-center justify-between px-md py-sm rounded-md border border-transparent text-light-on-surface hover:bg-light-surface-recessed font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">restart_alt</span>
+              <span>Recovery</span>
+            </span>
+          </a>
+          <a href="../raidos_journal/code.html" class="flex items-center justify-between px-md py-sm rounded-md border border-transparent text-light-on-surface hover:bg-light-surface-recessed font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">edit_note</span>
+              <span>Journal</span>
+            </span>
+          </a>
+          <a href="../raidos_chaos_lab/code.html" aria-current="page" class="flex items-center justify-between px-md py-sm rounded-md bg-primary-soft border border-terracotta-clay/30 text-light-primary font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">science</span>
+              <span>Chaos Lab</span>
+            </span>
+          </a>
+          <a href="#settings" class="flex items-center px-md py-sm rounded-md border border-transparent text-light-on-surface hover:bg-light-surface-recessed font-label text-label-lg transition-colors">
+            <span class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-muted" aria-hidden="true">tune</span>
+              <span>Settings</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+      <div class="bg-light-surface border border-border-warm rounded-md p-md flex flex-col gap-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-light-on-surface-muted">Test acct</span>
+          <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-soft text-light-secondary border border-moss-green/30">
+            <span class="w-1.5 h-1.5 rounded-full bg-moss-green" aria-hidden="true"></span>
+            <span class="font-label text-label-sm">Synced</span>
+          </span>
+        </div>
+        <div>
+          <p class="font-title text-title-md text-light-on-surface">TH13 · Demo Village</p>
+          <p class="font-mono text-mono-sm text-light-on-surface-muted mt-xs">BlueStacks-01 · ADB ok</p>
+        </div>
+      </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Bar -->
+      <header class="h-16 shrink-0 bg-light-surface-card border-b border-border-warm px-xl flex items-center justify-between gap-lg">
+        <div class="flex items-center gap-md min-w-0">
+          <h1 class="font-headline text-headline-md text-light-on-surface truncate" data-design-text-token="headline-md">
+            Chaos Lab — Fault Injection Bench
+          </h1>
+          <span class="font-mono text-mono-sm text-light-on-surface-muted px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm" data-design-text-token="mono-sm">
+            Judge Demo Panel
+          </span>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <span id="chaos-status-pill" data-component-id="badge-status-running" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-sm px-md py-xs rounded-full bg-success-soft text-light-secondary border border-moss-green/40">
+            <span class="w-2 h-2 rounded-full bg-moss-green" aria-hidden="true"></span>
+            <span id="chaos-status-text" class="font-label text-label-sm" data-design-text-token="label-sm">Watchdog · Armed</span>
+          </span>
+
+          <button type="button" id="btn-demo" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded-md bg-light-primary text-light-on-primary font-label text-label-lg border border-light-primary paper-shadow hover:bg-terracotta-clay transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">playlist_play</span>
+            <span id="btn-demo-label">Run all 5 faults</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-xl flex flex-col gap-xl dotted-canvas">
+
+        <!-- Workshop Switches Grid -->
+        <section aria-label="Fault injection workshop switches" class="flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                Workshop Fault Switches
+              </h2>
+              <p class="font-body text-body-sm text-light-on-surface-muted" data-design-text-token="body-sm">
+                Flip any switch to inject a real failure into the active run and watch it recover. Runs against the test account or the offline mock game.
+              </p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-secondary px-md py-xs rounded-md bg-light-surface-card border border-border-warm tabular-nums" data-design-text-token="mono-sm">
+              20 / 20 Total Recoveries
+            </span>
+          </div>
+
+          <div class="grid grid-cols-6 gap-lg items-stretch">
+
+            <!-- Switch 1: Kill Server -->
+            <button type="button" data-fault="Kill Server" data-log="[CHAOS] SIGKILL sent to runner PID 4812 · journal flushed" data-recovery="Process respawned from CHK #4 in 3.2s" class="chaos-switch col-span-2 text-left bg-light-surface-card border border-border-warm rounded-md p-lg switch-bevel hover:border-brick-red active:translate-y-0.5 transition-colors duration-state-change flex flex-col justify-between gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+              <div class="flex items-start justify-between gap-md">
+                <div class="w-10 h-10 rounded-md bg-error-soft border border-brick-red/30 flex items-center justify-center text-brick-red shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">power_off</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">
+                  SWITCH-01
+                </span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Kill Server</h3>
+                <p class="font-body text-body-sm text-light-on-surface-muted mt-xs text-balance" data-design-text-token="body-sm">
+                  Terminates the local runner process mid-step to test journal durability.
+                </p>
+              </div>
+              <div class="pt-sm border-t border-border-warm flex items-center justify-between w-full">
+                <span class="switch-counter font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">recovered 4/4 times</span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-brick-red text-white font-label text-label-sm shadow-[inset_0_-2px_0_rgba(0,0,0,.18)]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>Flip switch</span>
+              </div>
+            </button>
+
+            <!-- Switch 2: Cut Network -->
+            <button type="button" data-fault="Cut Network" data-log="[CHAOS] Emulator interface eth0 dropped for 30s" data-recovery="Socket reattached &amp; resumed nexting in 9.4s" class="chaos-switch col-span-2 text-left bg-light-surface-card border border-border-warm rounded-md p-lg switch-bevel hover:border-brick-red active:translate-y-0.5 transition-colors duration-state-change flex flex-col justify-between gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+              <div class="flex items-start justify-between gap-md">
+                <div class="w-10 h-10 rounded-md bg-error-soft border border-brick-red/30 flex items-center justify-center text-brick-red shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">wifi_off</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">
+                  SWITCH-02
+                </span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Cut Network</h3>
+                <p class="font-body text-body-sm text-light-on-surface-muted mt-xs text-balance" data-design-text-token="body-sm">
+                  Drops emulator socket for 30s during nexting or battle deployment.
+                </p>
+              </div>
+              <div class="pt-sm border-t border-border-warm flex items-center justify-between w-full">
+                <span class="switch-counter font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">recovered 4/4 times</span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-brick-red text-white font-label text-label-sm shadow-[inset_0_-2px_0_rgba(0,0,0,.18)]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>Flip switch</span>
+              </div>
+            </button>
+
+            <!-- Switch 3: Inject Reload Popup -->
+            <button type="button" data-fault="Inject Reload Popup" data-log="[CHAOS] Injected Supercell &#39;Connection Lost / Reload&#39; modal" data-recovery="Dismissed modal &amp; verified Home screen in 5.1s" class="chaos-switch col-span-2 text-left bg-light-surface-card border border-border-warm rounded-md p-lg switch-bevel hover:border-terracotta-clay active:translate-y-0.5 transition-colors duration-state-change flex flex-col justify-between gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+              <div class="flex items-start justify-between gap-md">
+                <div class="w-10 h-10 rounded-md bg-warning-soft border border-mustard flex items-center justify-center text-charcoal-ink shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">warning</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">
+                  SWITCH-03
+                </span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Inject Reload Popup</h3>
+                <p class="font-body text-body-sm text-light-on-surface-muted mt-xs text-balance" data-design-text-token="body-sm">
+                  Simulates Supercell maintenance or &#39;Another device&#39; reload modal.
+                </p>
+              </div>
+              <div class="pt-sm border-t border-border-warm flex items-center justify-between w-full">
+                <span class="switch-counter font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">recovered 4/4 times</span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-light-primary text-white font-label text-label-sm shadow-[inset_0_-2px_0_rgba(0,0,0,.18)]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>Flip switch</span>
+              </div>
+            </button>
+
+            <!-- Switch 4: Serve Low-Loot Base -->
+            <button type="button" data-fault="Serve Low-Loot Base" data-log="[CHAOS] Mocked 5 consecutive sub-threshold bases (&lt; 300k)" data-recovery="Loot filter skipped 5/5 bases cleanly, 0 troops spent" class="chaos-switch col-span-3 text-left bg-light-surface-card border border-border-warm rounded-md p-lg switch-bevel hover:border-terracotta-clay active:translate-y-0.5 transition-colors duration-state-change flex flex-col justify-between gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+              <div class="flex items-start justify-between gap-md">
+                <div class="w-10 h-10 rounded-md bg-primary-soft border border-terracotta-clay/40 flex items-center justify-center text-light-primary shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">filter_alt</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">
+                  SWITCH-04
+                </span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Serve Low-Loot Base</h3>
+                <p class="font-body text-body-sm text-light-on-surface-muted mt-xs text-balance" data-design-text-token="body-sm">
+                  Forces 5 consecutive low-loot bases to verify OCR filter and retry cap.
+                </p>
+              </div>
+              <div class="pt-sm border-t border-border-warm flex items-center justify-between w-full">
+                <span class="switch-counter font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">recovered 4/4 times</span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-light-primary text-white font-label text-label-sm shadow-[inset_0_-2px_0_rgba(0,0,0,.18)]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>Flip switch</span>
+              </div>
+            </button>
+
+            <!-- Switch 5: Restart Emulator -->
+            <button type="button" data-fault="Restart Emulator" data-log="[CHAOS] Cold-rebooted BlueStacks-01 ADB bridge" data-recovery="Reattached ADB, relaunched CoC &amp; resumed in 14.8s" class="chaos-switch col-span-3 text-left bg-light-surface-card border border-border-warm rounded-md p-lg switch-bevel hover:border-brick-red active:translate-y-0.5 transition-colors duration-state-change flex flex-col justify-between gap-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta-clay">
+              <div class="flex items-start justify-between gap-md">
+                <div class="w-10 h-10 rounded-md bg-error-soft border border-brick-red/30 flex items-center justify-center text-brick-red shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">restart_alt</span>
+                </div>
+                <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-xs bg-light-surface-recessed border border-border-warm font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">
+                  SWITCH-05
+                </span>
+              </div>
+              <div>
+                <h3 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Restart Emulator</h3>
+                <p class="font-body text-body-sm text-light-on-surface-muted mt-xs text-balance" data-design-text-token="body-sm">
+                  Cold-boots BlueStacks-01 and verifies ADB reattachment and screen sync.
+                </p>
+              </div>
+              <div class="pt-sm border-t border-border-warm flex items-center justify-between w-full">
+                <span class="switch-counter font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">recovered 4/4 times</span>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-md bg-brick-red text-white font-label text-label-sm shadow-[inset_0_-2px_0_rgba(0,0,0,.18)]"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>Flip switch</span>
+              </div>
+            </button>
+
+          </div>
+        </section>
+
+        <!-- Below: Live Event Log in JetBrains Mono -->
+        <section aria-label="Live chaos event log" class="flex-1 flex flex-col bg-light-surface-card border border-border-warm rounded-md p-lg paper-shadow min-h-[220px] max-h-[340px]">
+          <div class="flex items-center justify-between pb-md border-b border-border-warm mb-md">
+            <div class="flex items-center gap-md">
+              <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                Live Event Log
+              </h2>
+              <span class="font-mono text-mono-sm text-light-on-surface-muted" data-design-text-token="mono-sm">last 50 events · newest at bottom</span>
+            </div>
+            <span class="inline-flex items-center gap-xs px-sm py-0.5 rounded-full bg-success-soft text-light-secondary border border-moss-green/30 font-label text-label-sm" data-design-text-token="label-sm">
+              Streaming
+            </span>
+          </div>
+
+          <div id="chaos-log" class="flex-1 bg-light-surface-recessed border border-border-warm rounded-md p-lg font-mono text-mono-md text-light-on-surface-recessed flex flex-col gap-sm overflow-y-auto tabular-nums">
+            <div>
+              <span class="text-light-on-surface-muted">14:28:11</span>
+              <span class="px-xs py-0.5 rounded-xs bg-error-soft text-brick-red font-semibold ml-sm mr-sm">[CHAOS]</span>
+              <span>Kill Server triggered · SIGKILL sent to runner PID 4790</span>
+            </div>
+            <div>
+              <span class="text-light-on-surface-muted">14:28:12</span>
+              <span class="px-xs py-0.5 rounded-xs bg-warning-soft text-charcoal-ink font-semibold ml-sm mr-sm">[WARN]</span>
+              <span>Heartbeat missed · reading last checkpoint from journal (#CHK-4)</span>
+            </div>
+            <div>
+              <span class="text-light-on-surface-muted">14:28:15</span>
+              <span class="px-xs py-0.5 rounded-xs bg-success-soft text-light-secondary font-semibold ml-sm mr-sm">[RECOVERED]</span>
+              <span>Runner respawned · verified Wall Lv10 already committed</span>
+            </div>
+            <div>
+              <span class="text-light-on-surface-muted">14:28:16</span>
+              <span class="px-xs py-0.5 rounded-xs bg-success-soft text-light-secondary font-semibold ml-sm mr-sm">[DONE]</span>
+              <span>Resumed run_42 at raid 4 · step wall_dump (0 double spends, 0 gems spent)</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const logEl = document.getElementById('chaos-log');
+      const statusText = document.getElementById('chaos-status-text');
+      const switches = document.querySelectorAll('.chaos-switch');
+
+      function timeNow() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return String(n).padStart(2, '0'); })
+          .join(':');
+      }
+
+      function addRow(tag, badgeClass, text) {
+        const row = document.createElement('div');
+        row.innerHTML =
+          '<span class="text-light-on-surface-muted">' + timeNow() + '</span>' +
+          '<span class="px-xs py-0.5 rounded-xs ' + badgeClass + ' font-semibold ml-sm mr-sm">[' + tag + ']</span>' +
+          '<span>' + text + '</span>';
+        logEl.appendChild(row);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      switches.forEach(function (btn) {
+        let count = 4;
+        btn.addEventListener('click', function () {
+          const fault = btn.getAttribute('data-fault');
+          const logMsg = btn.getAttribute('data-log').replace('[CHAOS] ', '');
+          const recMsg = btn.getAttribute('data-recovery');
+          const counterEl = btn.querySelector('.switch-counter');
+
+          statusText.textContent = 'Recovering · ' + fault;
+          addRow('CHAOS', 'bg-error-soft text-brick-red', logMsg);
+
+          setTimeout(function () {
+            count += 1;
+            counterEl.textContent = 'recovered ' + count + '/' + count + ' times';
+            statusText.textContent = 'Watchdog · Armed';
+            addRow('WARN', 'bg-warning-soft text-charcoal-ink', 'Heartbeat missed · reading journal, checking live screen');
+            setTimeout(function(){ addRow('RECOVERED', 'bg-success-soft text-light-secondary', recMsg); }, 350);
+          }, 700);
+        });
+      });
+      var demo = document.getElementById('btn-demo');
+      if (demo) demo.addEventListener('click', function () {
+        var label = document.getElementById('btn-demo-label');
+        demo.disabled = true; demo.classList.add('opacity-70');
+        switches.forEach(function (b, i) {
+          setTimeout(function () { label.textContent = 'Fault ' + (i + 1) + ' / 5…'; b.click(); }, i * 1600);
+        });
+        setTimeout(function () { label.textContent = 'Run all 5 faults'; demo.disabled = false; demo.classList.remove('opacity-70'); }, switches.length * 1600 + 600);
+      });
+    })();
+  </script>
+
+
+</body></html>
