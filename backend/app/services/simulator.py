@@ -42,6 +42,8 @@ class SimulatorError(Exception):
     SESSION_UNKNOWN = "SESSION_UNKNOWN"      # server cannot confirm anything
     RESPONSE_TIMEOUT = "RESPONSE_TIMEOUT"    # action WAS applied but answer lost
     MAINTENANCE = "MAINTENANCE"              # server in maintenance, action NOT applied
+    APP_CRASHED = "APP_CRASHED"              # the game app is not running (or crashed while answering)
+    APP_FROZEN = "APP_FROZEN"                # the game app ignores input, action NOT applied
 
     def __init__(self, code: str, message: str):
         super().__init__(f"{code}: {message}")
@@ -71,6 +73,10 @@ def _default_state(sim_id: str, seed: int) -> dict:
         "forced_low_loot": 0,
         "forced_mediocre_loot": 0,
         "reject_next": None,
+        "app": "RUNNING",             # game app on the device: RUNNING | CRASHED | FROZEN
+        "crash_after_next": False,    # chaos: the app crashes right after applying the next action
+        "restart_fails_left": 0,      # chaos: the next N controlled restarts fail
+        "app_restarts": 0,
         "maintenance_left": 0,        # chaos: refuse this many actions (server maintenance)          # chaos: reject the next <action> without applying it
         "delay_next_response": False,
         "pending_observations": 0,
@@ -125,6 +131,10 @@ class LocalSimulator:
             return SimState.RECONNECTING.value
         if d["unknown_session"]:
             return SimState.SESSION_UNKNOWN.value
+        if d.get("app", "RUNNING") == "CRASHED":
+            return SimState.GAME_CRASHED.value
+        if d.get("app", "RUNNING") == "FROZEN":
+            return SimState.GAME_FROZEN.value
         if d["popup"]:
             return SimState.UNEXPECTED_POPUP.value
         if d.get("maintenance_left", 0) > 0:
@@ -150,6 +160,8 @@ class LocalSimulator:
             "deploy_count": d["deploy_count"],
             "response_pending": d["pending_observations"] > 0,
             "maintenance": d.get("maintenance_left", 0) > 0,
+            "app": d.get("app", "RUNNING"),
+            "app_restarts": d.get("app_restarts", 0),
             "forced_low_loot": d["forced_low_loot"] + d.get("forced_mediocre_loot", 0),
             "reject_next": (d.get("reject_next") or {}).get("action"),
             "delay_next_response": d["delay_next_response"],
@@ -165,6 +177,8 @@ class LocalSimulator:
         d = self._load()
         if not d["network_up"]:
             raise SimulatorError(SimulatorError.CONNECTION_LOST, "network is down")
+        if d.get("app", "RUNNING") == "CRASHED":
+            raise SimulatorError(SimulatorError.APP_CRASHED, "the game app is not running")
         snap = self._snapshot(d)
         changed = False
         if d["reconnecting"]:
@@ -260,6 +274,9 @@ class LocalSimulator:
         "collect_results": {SimState.BATTLE_ENDED.value},
         "return_home": {SimState.RESULTS.value},
         "manage_resources": {SimState.HOME.value, SimState.ARMY_READY.value},
+        # Saga compensations (used by automatic rollback)
+        "refund_resources": {s.value for s in SimState},
+        "leave_match": {SimState.MATCH_FOUND.value},
     }
 
     def perform(self, action: str, idempotency_key: str, params: dict | None = None) -> dict:
@@ -277,6 +294,10 @@ class LocalSimulator:
             self._record(d, "maintenance_refused", None, {"action": action, "left": d["maintenance_left"]})
             self._save(d)
             raise SimulatorError(SimulatorError.MAINTENANCE, "server is under maintenance, try again later")
+        if d.get("app", "RUNNING") == "CRASHED":
+            raise SimulatorError(SimulatorError.APP_CRASHED, "the game app is not running - action not sent")
+        if d.get("app", "RUNNING") == "FROZEN":
+            raise SimulatorError(SimulatorError.APP_FROZEN, "the game app is frozen and ignores input")
         if action == "dismiss_popup":
             return self._dismiss_popup(d, idempotency_key)
         if d["popup"]:
@@ -349,7 +370,24 @@ class LocalSimulator:
             d["resources"]["gems"] -= gems
             result = {"spent_gold": spend, "spent_gems": gems, "upgrade": params.get("upgrade", "storage")}
 
+        elif action == "refund_resources":   # compensation for manage_resources
+            d["resources"]["gold"] += max(0, int(params.get("spent_gold", 0)))
+            d["resources"]["gems"] += max(0, int(params.get("spent_gems", 0)))
+            result = {"refunded_gold": int(params.get("spent_gold", 0)), "refunded_gems": int(params.get("spent_gems", 0))}
+        elif action == "leave_match":        # compensation for search_match (no attack made)
+            d["state"] = SimState.ARMY_READY.value
+            d["loot"] = None
+            result = {"left_match": True}
+
         event = self._record(d, action, idempotency_key, result)
+
+        if d.get("crash_after_next"):
+            # Chaos: the action IS applied, then the game app crashes before answering.
+            d["crash_after_next"] = False
+            d["app"] = "CRASHED"
+            self._record(d, "app_crashed", None, {"after": action})
+            self._save(d)
+            raise SimulatorError(SimulatorError.APP_CRASHED, f"the game app crashed right after '{action}'")
 
         if d["delay_next_response"]:
             # Chaos: the action IS applied, but the answer never arrives in time.
@@ -408,6 +446,53 @@ class LocalSimulator:
         self._save(d)
         return self._snapshot(d)
 
+    # ---- game app (client) failures ---------------------------------------
+    def crash_app(self, after_next_action: bool = False) -> dict:
+        d = self._load()
+        if after_next_action:
+            d["crash_after_next"] = True
+        else:
+            d["app"] = "CRASHED"
+            self._record(d, "app_crashed", None, {})
+        self._save(d)
+        return self._snapshot(d)
+
+    def freeze_app(self) -> dict:
+        d = self._load()
+        d["app"] = "FROZEN"
+        self._record(d, "app_frozen", None, {})
+        self._save(d)
+        return self._snapshot(d)
+
+    def fail_next_restarts(self, count: int = 1) -> dict:
+        d = self._load()
+        d["restart_fails_left"] = max(0, count)
+        self._save(d)
+        return self._snapshot(d)
+
+    def restart_app(self) -> dict:
+        """
+        Controlled restart of the game app. The battle lives on the SERVER, so an
+        active battle keeps going; a found base (not yet attacked) is lost.
+        """
+        d = self._load()
+        if not d["network_up"]:
+            raise SimulatorError(SimulatorError.CONNECTION_LOST, "network is down")
+        if d.get("restart_fails_left", 0) > 0:
+            d["restart_fails_left"] -= 1
+            d["app"] = "CRASHED"
+            self._record(d, "app_restart_failed", None, {})
+            self._save(d)
+            raise SimulatorError(SimulatorError.APP_CRASHED, "the game app failed to start")
+        d["app"] = "RUNNING"
+        d["app_restarts"] = d.get("app_restarts", 0) + 1
+        if d["state"] == SimState.MATCH_FOUND.value:
+            d["state"] = SimState.ARMY_READY.value
+            d["loot"] = None
+        self._record(d, "app_restarted", None, {"state": d["state"], "battle_id": d["battle_id"]})
+        self._save(d)
+        return self._snapshot(d)
+
     def start_maintenance(self, refusals: int = 3) -> dict:
         d = self._load()
         d["maintenance_left"] = max(0, refusals)
@@ -461,6 +546,9 @@ class LocalSimulator:
             "reject_deploy": lambda: self.reject_next("deploy_troops"),
             "dry_spell": lambda: self.force_mediocre_loot(8),
             "maintenance": lambda: self.start_maintenance(3),
+            "crash_app": lambda: self.crash_app(False),
+            "crash_after_next": lambda: self.crash_app(True),
+            "freeze_app": self.freeze_app,
             "delay_response": self.delay_next_response,
             "advance_time": self.advance_time,
         }

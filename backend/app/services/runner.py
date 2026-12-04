@@ -37,8 +37,14 @@ class Runner:
             self.tasks[execution_id] = asyncio.create_task(self._loop(execution_id))
 
     async def _loop(self, execution_id: str) -> None:
-        delay = settings.step_delay_ms / 1000
+        import uuid
+        worker_id = f"worker-{uuid.uuid4().hex[:6]}"
+        with database.session_scope() as db:
+            fence = engine.acquire_lease(db, execution_id, worker_id)
+            journal.log(db, execution_id, f"🔐 {worker_id} took the lease (fencing token {fence})")
+            db.commit()
         while True:
+            delay = settings.step_delay_ms / 1000
             failsafe.heartbeat(execution_id)
             if failsafe.state.fault_freeze_worker:
                 # Demo fault: this worker hangs forever. The watchdog notices the
@@ -59,7 +65,12 @@ class Runner:
             crashed = None
             with database.session_scope() as db:
                 try:
-                    engine.run_step(db, execution_id)
+                    engine.renew_lease(db, execution_id, fence)
+                    engine.run_step(db, execution_id, fence=fence)
+                except engine.FencedOut as out:
+                    # A newer worker owns this run now: step aside without touching the game.
+                    failsafe.state.note("worker", f"{worker_id} fenced out ({out}); it stopped safely", "warn")
+                    return
                 except engine.SimulatedCrash as crash:
                     crashed = crash
                 except OperationalError as err:  # the journal failed mid-step: safe mode, not pause

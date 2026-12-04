@@ -40,6 +40,8 @@ DESCRIPTIONS = {
     ChaosType.DEPLOY_REJECTED: "The raid-2 match expires as troops are sent: the server rejects the deploy. RaidOS takes Plan B and finds another base.",
     ChaosType.DRY_SPELL: "Raid 2 only finds bases just under the 800K target. RaidOS relaxes the threshold step by step instead of searching forever.",
     ChaosType.SERVER_MAINTENANCE: "The game server goes into maintenance right before the raid-2 deploy. RaidOS waits with back-off and resumes by itself.",
+    ChaosType.GAME_CRASH: "The game app crashes right after troops are sent in raid 2. RaidOS restarts the app, finds proof of the deploy and does not send it again.",
+    ChaosType.GAME_FREEZE: "The game app freezes during the raid-2 battle. RaidOS force-closes and restarts it, then rejoins the same battle.",
     ChaosType.SESSION_ACTIVE: "Session Continuity case 1: reconnect to the same ACTIVE battle.",
     ChaosType.SESSION_ENDED: "Session Continuity case 2: battle ENDED while offline.",
     ChaosType.SESSION_UNKNOWN: "Session Continuity case 3: session status UNKNOWN on reconnect.",
@@ -216,6 +218,22 @@ def replay(db: Session, chaos_type: str) -> ChaosTest:
         notes.append("Server will reject the next deployment (match expired); nothing is applied")
         expected_decisions = {"REROUTE"}
 
+    elif ct == ChaosType.GAME_CRASH:
+        _run_until(db, ex_id, _cursor_at("deploy", 2))
+        snapshot_point(); mark_events()
+        sim.crash_app(after_next_action=True)
+        notes.append("Game app will crash right after applying the next action (deploy)")
+        observed_after = journal.compact_observation(sim.peek())
+        expected_decisions = {"RESTART"}
+
+    elif ct == ChaosType.GAME_FREEZE:
+        _run_until(db, ex_id, _at_node("record_result", 2))
+        snapshot_point(); mark_events()
+        sim.freeze_app()
+        notes.append("Game app frozen mid-battle")
+        observed_after = journal.compact_observation(sim.peek())
+        expected_decisions = {"RESTART"}
+
     elif ct == ChaosType.SERVER_MAINTENANCE:
         _run_until(db, ex_id, _cursor_at("deploy", 2))
         snapshot_point(); mark_events()
@@ -314,7 +332,7 @@ def _main_decision(events: list[RecoveryEvent]) -> str:
         if e.trigger == "reconnect" and e.scope == "GAME_SESSION":
             return e.decision
     decisions = [e.decision for e in events if e.trigger != "network_disconnect"]
-    for d in ("PAUSE", "REROUTE", "WAIT", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
+    for d in ("PAUSE", "RESTART", "REROUTE", "WAIT", "COMPLETE", "RETRY", "VERIFY", "RESUME"):
         if d in decisions:
             return d
     return "RESUME"
@@ -369,6 +387,12 @@ def inject_live(db: Session, chaos_type: str, execution: WorkflowExecution) -> d
     elif ct == ChaosType.DEPLOY_REJECTED:
         sim.reject_next("deploy_troops")
         msg = "The next deployment will be rejected (match expired). Watch RaidOS take Plan B."
+    elif ct == ChaosType.GAME_CRASH:
+        sim.crash_app(after_next_action=True)
+        msg = "The game app will crash right after its next action. Watch RaidOS restart it and check before resending."
+    elif ct == ChaosType.GAME_FREEZE:
+        sim.freeze_app()
+        msg = "The game app is frozen. Watch RaidOS force-close it, restart it and verify the real state."
     elif ct == ChaosType.SERVER_MAINTENANCE:
         sim.start_maintenance(3)
         msg = "Server maintenance: the next 3 requests are refused. Watch RaidOS wait and resume by itself."

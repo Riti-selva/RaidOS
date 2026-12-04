@@ -130,6 +130,18 @@ class RemoteSimulator:
     def start_maintenance(self, refusals: int = 3) -> dict:
         return self._call("start_maintenance", refusals=refusals)
 
+    def crash_app(self, after_next_action: bool = False) -> dict:
+        return self._call("crash_app", after_next_action=after_next_action)
+
+    def freeze_app(self) -> dict:
+        return self._call("freeze_app")
+
+    def fail_next_restarts(self, count: int = 1) -> dict:
+        return self._call("fail_next_restarts", count=count)
+
+    def restart_app(self) -> dict:
+        return self._call("restart_app")
+
 
 def server_status(base_url: str) -> dict:
     try:

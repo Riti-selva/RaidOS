@@ -34,6 +34,7 @@ from app.services.session_manager import handle_disconnect, reconnect
 from app.services.simulator import Simulator, SimulatorError
 from app.services.step_effects import finalize_verified_step
 from app.services.fallback_engine import handle_safe_failure
+from app.services.game_recovery import recover_game_app
 from app.services.workflow_engine import find_node, node_config, node_type_of, start_node, total_raids
 
 IN_FLIGHT = {StepStatus.STARTED.value, StepStatus.COMPLETED.value, StepStatus.UNKNOWN.value}
@@ -41,6 +42,49 @@ IN_FLIGHT = {StepStatus.STARTED.value, StepStatus.COMPLETED.value, StepStatus.UN
 
 class SimulatedCrash(Exception):
     """Raised by chaos fault injection to imitate the backend process dying."""
+
+
+class FencedOut(Exception):
+    """A worker whose fencing token is outdated tried to act. It must stop."""
+
+
+# ---------------------------------------------------------------- worker leases
+def acquire_lease(db: Session, execution_id: str, owner: str) -> int:
+    """
+    Take over a run: bump the fencing token so any older worker (frozen, slow,
+    or presumed dead) is fenced out the moment it tries to act again.
+    """
+    from datetime import timedelta
+    ex = db.get(WorkflowExecution, execution_id)
+    ex.fence_token = (ex.fence_token or 0) + 1
+    ex.lease_owner = owner
+    ex.lease_until = utcnow() + timedelta(seconds=settings.lease_seconds)
+    db.commit()
+    return ex.fence_token
+
+
+def renew_lease(db: Session, execution_id: str, fence: int) -> None:
+    from datetime import timedelta
+    ex = db.get(WorkflowExecution, execution_id)
+    db.refresh(ex)
+    if ex.fence_token != fence:
+        raise FencedOut(f"token {fence} is outdated (current {ex.fence_token}, owner {ex.lease_owner})")
+    ex.lease_until = utcnow() + timedelta(seconds=settings.lease_seconds)
+    db.commit()
+
+
+def effective_config(execution: WorkflowExecution, node: dict) -> dict:
+    """Node config + live overrides for THIS run (the pinned version is never edited)."""
+    cfg = dict(node_config(node))
+    o = execution.context.get("overrides", {})
+    t = node_type_of(node)
+    if t == "condition" and "loot_threshold" in o:
+        cfg["value"] = o["loot_threshold"]
+    if t == "execute_deployment" and "strategy" in o:
+        cfg["strategy"] = o["strategy"]
+    if t == "manage_resources" and "spend_gold" in o:
+        cfg["spend_gold"] = o["spend_gold"]
+    return cfg
 
 
 # ---------------------------------------------------------------- start / control
@@ -137,12 +181,14 @@ def startup_recovery(db: Session) -> list[str]:
 
 
 # ---------------------------------------------------------------- the step loop
-def run_step(db: Session, execution_id: str) -> str:
+def run_step(db: Session, execution_id: str, fence: int | None = None) -> str:
     """Perform one unit of work. Returns a short outcome string."""
     execution = db.get(WorkflowExecution, execution_id)
     if execution is None:
         return "missing"
     db.refresh(execution)
+    if fence is not None and execution.fence_token != fence:
+        raise FencedOut(f"token {fence} is outdated (current {execution.fence_token})")
 
     # While disconnected: issue NO actions, just watch for the link to return.
     if execution.status == ExecutionStatus.WAITING_RECONNECT.value:
@@ -153,6 +199,10 @@ def run_step(db: Session, execution_id: str) -> str:
 
     if execution.status != ExecutionStatus.RUNNING.value:
         return "idle"
+
+    # Execution timeout: a run that takes far too long is paused, not left running forever.
+    if execution.started_at and (utcnow() - execution.started_at).total_seconds() > settings.execution_timeout_min * 60:
+        return _pause(db, execution, None, f"Execution timeout: running longer than {settings.execution_timeout_min} min")
 
     # Server maintenance back-off: sit out the planned number of ticks first.
     wait = execution.context.get("maintenance_wait", 0)
@@ -172,7 +222,11 @@ def run_step(db: Session, execution_id: str) -> str:
         if err.code == SimulatorError.CONNECTION_LOST:
             handle_disconnect(db, execution)
             return "disconnected"
+        if err.code == SimulatorError.APP_CRASHED:
+            return recover_game_app(db, execution, "The game app is not running")
         raise
+    if snapshot.get("app") == "FROZEN":
+        return recover_game_app(db, execution, "The game app froze (no response to input)")
     if session:
         session.last_observation_at = utcnow()
         session.connection_status = ConnectionStatus.CONNECTED.value
@@ -201,7 +255,7 @@ def run_step(db: Session, execution_id: str) -> str:
         return "completed"
 
     node_type = node_type_of(node)
-    config = node_config(node)
+    config = effective_config(execution, node)
     contract = get_contract(node_type)
 
     # 5. Create (or reuse) the PENDING journal entry for this node.
@@ -368,6 +422,13 @@ def _handle_action_error(db: Session, execution: WorkflowExecution, step: Execut
         step.status = StepStatus.PENDING.value
         db.commit()
         return "blocked_by_popup"
+    if err.code in (SimulatorError.APP_CRASHED, SimulatorError.APP_FROZEN):
+        # Crashed while answering: the action MAY have been applied -> UNKNOWN (reconciled).
+        # Frozen: the app ignored the tap -> provably not applied -> PENDING.
+        step.status = StepStatus.UNKNOWN.value if err.code == SimulatorError.APP_CRASHED else StepStatus.PENDING.value
+        db.commit()
+        return recover_game_app(db, execution, "The game app froze (no response to input)"
+                                if err.code == SimulatorError.APP_FROZEN else f"The game app crashed ({err.message})")
     if err.code == SimulatorError.MAINTENANCE:
         return _wait_for_maintenance(db, execution, step, err)
     if err.code == SimulatorError.SESSION_UNKNOWN:

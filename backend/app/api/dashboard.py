@@ -41,6 +41,12 @@ def stats(db: Session = Depends(get_db)):
     }
 
 
+@router.get("/analytics")
+def analytics(db: Session = Depends(get_db)):
+    from app.services import analytics as an
+    return an.build(db)
+
+
 @router.get("/adapters")
 def adapters():
     from app.adapters import adapters_info

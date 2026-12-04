@@ -9,6 +9,7 @@ ALLOWED = {
     "peek", "observe", "find_evidence", "perform", "advance_time", "key_count", "raw", "reset",
     "set_network", "inject_popup", "force_low_loot", "force_mediocre_loot", "delay_next_response",
     "set_session_status", "apply_manual_event", "reject_next", "start_maintenance",
+    "crash_app", "freeze_app", "fail_next_restarts", "restart_app",
 }
 
 

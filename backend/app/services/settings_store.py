@@ -19,6 +19,8 @@ ENGINE = {
     "max_verify_attempts": ("int", 1, 10, "Recovery", "Extra checks before pausing", "How often RaidOS looks again for evidence before asking you."),
     "max_reroutes_per_raid": ("int", 0, 20, "Recovery", "Plan B moves per raid", "Limit for alternative paths in one raid, so it never loops forever."),
     "max_maintenance_tries": ("int", 1, 20, "Recovery", "Maintenance retries", "Automatic retries (with growing waits) while the server is in maintenance."),
+    "max_app_restarts": ("int", 1, 10, "Recovery", "Game app restarts", "Controlled restarts of a crashed or frozen game app before asking you."),
+    "execution_timeout_min": ("int", 5, 1440, "Safety", "Run timeout (min)", "Pause any run that takes longer than this."),
     "max_searches_per_raid": ("int", 1, 50, "Safety", "Searches per raid", "Stop searching after this many bases in one raid."),
     "max_resource_spend": ("int", 0, 2_000_000, "Safety", "Max gold per upgrade", "Upper limit for simulated resource spending."),
     "max_raids": ("int", 1, 100, "Safety", "Max raids per workflow", "Hard limit for any workflow's repeat count."),

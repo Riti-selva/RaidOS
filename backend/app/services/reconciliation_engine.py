@@ -86,6 +86,11 @@ def reconcile(
             from app.services.session_manager import handle_disconnect
             handle_disconnect(db, execution, reason=f"lost connection during reconciliation ({trigger})")
             return RecoveryDecision(Decision.PAUSE, "Disconnected - waiting for reconnection")
+        if err.code == SimulatorError.APP_CRASHED:
+            # The game app is down: the engine restarts it on its next step, then reconciles.
+            execution.status = ExecutionStatus.RUNNING.value
+            db.commit()
+            return RecoveryDecision(Decision.RESTART, "The game app is not running - it will be restarted and re-checked")
         raise
 
     result = decide(facts)

@@ -40,7 +40,11 @@ def finalize_verified_step(
     }, default=str)
 
     node = find_node(graph, step.node_key)
-    config = node_config(node) if node else {}
+    if node:
+        from app.services.execution_engine import effective_config
+        config = effective_config(execution, node)
+    else:
+        config = {}
     session = journal.get_session(db, execution.id)
     handle = None
     t = step.node_type

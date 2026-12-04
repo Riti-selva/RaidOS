@@ -113,6 +113,10 @@ class WorkflowExecution(Base, JsonMixin):
     # Deterministic fault injection hook used by the Chaos Lab.
     fault_injection: Mapped[str | None] = mapped_column(String(60), nullable=True)
     is_chaos: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Worker safety: only the holder of the newest fencing token may act on this run.
+    fence_token: Mapped[int] = mapped_column(Integer, default=0)
+    lease_owner: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

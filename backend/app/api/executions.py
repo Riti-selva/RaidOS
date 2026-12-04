@@ -1,5 +1,8 @@
 """Execution endpoints: start / pause / resume / stop / journal / emergency stop."""
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -81,6 +84,49 @@ async def restart_backend():
 @router.get("/{execution_id}")
 def read(execution_id: str, db: Session = Depends(get_db)):
     return execution_detail(db, _get(db, execution_id))
+
+
+class DecideBody(BaseModel):
+    choice: str = Field(pattern="^(confirm_done|confirm_not_done|cancel|rollback)$")
+
+
+@router.post("/{execution_id}/rollback")
+async def rollback(execution_id: str, db: Session = Depends(get_db)):
+    """Saga: undo the supported completed actions of the current raid."""
+    from app.services import operator
+    ex = _get(db, execution_id)
+    result = operator.rollback(db, ex)
+    await manager.broadcast(ex.id)
+    return result
+
+
+@router.post("/{execution_id}/decide")
+async def decide(execution_id: str, body: DecideBody, db: Session = Depends(get_db)):
+    """Human-in-the-loop answer when RaidOS could not verify an action by itself."""
+    from app.services import operator
+    ex = _get(db, execution_id)
+    result = operator.decide(db, ex, body.choice)
+    db.refresh(ex)
+    if ex.status == ExecutionStatus.RUNNING.value:
+        runner.ensure_running(ex.id)
+    await manager.broadcast(ex.id)
+    return result
+
+
+@router.get("/{execution_id}/params")
+def get_params(execution_id: str, db: Session = Depends(get_db)):
+    from app.services import operator
+    return operator.params_of(_get(db, execution_id))
+
+
+@router.patch("/{execution_id}/params")
+async def patch_params(execution_id: str, changes: dict[str, Any], db: Session = Depends(get_db)):
+    """Live workflow modification for THIS run (the pinned version is not edited)."""
+    from app.services import operator
+    ex = _get(db, execution_id)
+    result = operator.modify(db, ex, changes)
+    await manager.broadcast(ex.id)
+    return result
 
 
 @router.get("/{execution_id}/report")

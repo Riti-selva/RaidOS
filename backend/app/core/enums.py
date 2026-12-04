@@ -49,6 +49,8 @@ class SimState(str, Enum):
     SESSION_UNKNOWN = "SESSION_UNKNOWN"
     UNEXPECTED_POPUP = "UNEXPECTED_POPUP"
     SERVER_MAINTENANCE = "SERVER_MAINTENANCE"
+    GAME_CRASHED = "GAME_CRASHED"
+    GAME_FROZEN = "GAME_FROZEN"
 
 
 class SessionStatus(str, Enum):
@@ -81,6 +83,8 @@ class Decision(str, Enum):
     PAUSE = "PAUSE"        # uncertain / unsafe -> human must look
     COMPLETE = "COMPLETE"  # expected outcome already happened -> mark verified
     REROUTE = "REROUTE"    # proven not applied -> take the node's Plan B instead of stopping
+    RESTART = "RESTART"    # the game app crashed/froze: controlled restart, then verify the real state
+    ROLLBACK = "ROLLBACK"  # Saga: undo supported completed actions so the run ends in a safe state
     WAIT = "WAIT"          # server busy (maintenance), nothing applied -> wait with backoff, retry by itself
 
 
@@ -108,6 +112,8 @@ class ChaosType(str, Enum):
     DEPLOY_REJECTED = "deploy_rejected"      # Plan B: match expired, find another base
     DRY_SPELL = "dry_spell"                  # adaptive loot threshold
     SERVER_MAINTENANCE = "server_maintenance"  # auto-wait with backoff
+    GAME_CRASH = "game_crash"                # game app crashes right after troops are sent
+    GAME_FREEZE = "game_freeze"              # game app freezes mid-battle
     # Session Continuity scenarios
     SESSION_ACTIVE = "session_active"
     SESSION_ENDED = "session_ended"
