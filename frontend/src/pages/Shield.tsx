@@ -21,7 +21,7 @@ function BigShield({ status }: { status: 'ok' | 'degraded' | 'down' }) {
   const fill = status === 'ok' ? '#2FB84F' : status === 'degraded' ? '#FFC21A' : '#FF4D61'
   return (
     <svg viewBox="0 0 120 140" className="h-36 w-32 drop-shadow-[0_8px_0_rgba(27,37,71,.18)]" aria-hidden>
-      <path d="M60 6 L108 24 V66 C108 100 84 124 60 134 C36 124 12 100 12 66 V24 Z" fill={fill} stroke="#1B2547" strokeWidth="6" strokeLinejoin="round" />
+      <path d="M60 6 L108 24 V66 C108 100 84 124 60 134 C36 124 12 100 12 66 V24 Z" fill={fill} stroke="#000" strokeWidth="6" strokeLinejoin="round" />
       <path d="M60 18 L96 32 V66 C96 92 78 111 60 120 Z" fill="#FFFFFF" opacity=".25" />
       {status === 'ok'
         ? <path d="M38 70 L54 86 L84 52" fill="none" stroke="#FFFFFF" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
@@ -75,7 +75,7 @@ export default function Shield() {
         </div>
       </section>
 
-      {error && <div className="rounded-xl border-2 border-rose-400 bg-rose-900 px-4 py-3 font-bold text-rose-300">Can't reach the backend: {error}. Your runs are safe in the journal and will be reconciled when it is back.</div>}
+      {error && <div className="rounded-sm border-2 border-rose-400 bg-rose-900 px-4 py-3 font-bold text-rose-300">Can't reach the backend: {error}. Your runs are safe in the journal and will be reconciled when it is back.</div>}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {(health?.components ?? []).map(c => {
@@ -83,14 +83,14 @@ export default function Shield() {
           return (
             <article key={c.key} className={`panel card-lift hover-wiggle flex flex-col border-[3px] p-4 ${s.ring}`}>
               <div className="flex items-center gap-3">
-                <span className={`wiggle-target grid h-12 w-12 place-items-center rounded-2xl border-2 border-b-4 text-[26px] ${s.bg} ${s.ring}`}>{c.emoji}</span>
+                <span className={`wiggle-target grid h-12 w-12 place-items-center rounded-sm border-2 border-b-4 text-[26px] ${s.bg} ${s.ring}`}>{c.emoji}</span>
                 <div className="min-w-0 flex-1">
                   <div className="font-display text-[18px] leading-tight text-slate-100">{c.name}</div>
                   <span className={`text-[11px] font-black uppercase ${s.text}`}>● {s.label}</span>
                 </div>
               </div>
               <p className="mt-2 text-[13px] font-semibold text-slate-300">{c.detail}</p>
-              <div className="mt-3 flex-1 rounded-xl border-2 border-dashed border-ink-600 bg-ink-850 p-3">
+              <div className="mt-3 flex-1 rounded-sm border-2 border-dashed border-ink-600 bg-ink-850 p-3">
                 <div className="text-[11px] font-black uppercase tracking-wider text-indigo-300">If this fails → alternative move</div>
                 <p className="mt-1 text-[12.5px] font-semibold leading-snug text-slate-300">{c.fallback}</p>
               </div>
@@ -114,6 +114,8 @@ export default function Shield() {
               {health?.faults.db_down
                 ? <button className="btn-success" disabled={busy} onClick={() => act(() => api.systemFault('db_restore'), 'Database')}>🗄️ Bring the database back</button>
                 : <button className="btn-danger" disabled={busy} onClick={() => { sfx.alarm(); act(() => api.systemFault('db_outage'), 'Database') }}>🗄️ Database outage → safe mode</button>}
+              <button className="btn-danger" disabled={busy || !isActive} onClick={() => { sfx.alarm(); act(() => api.simulatorEvent('crash_app'), 'Game app') }}>📵 Game app crash → restart & verify</button>
+              <button className="btn-warn" disabled={busy || !isActive} onClick={() => act(() => api.simulatorEvent('freeze_app'), 'Game app')}>🥶 Game app freeze → force-close & restart</button>
               <button className="btn-warn" disabled={busy || !isActive} onClick={() => act(() => api.systemFault('freeze_worker'), 'Worker')}>🥶 Freeze the worker → watchdog</button>
               <button className="btn-warn" disabled={busy || !isActive} onClick={() => act(() => api.systemFault('kill_worker'), 'Worker')}>💀 Kill the worker → watchdog</button>
               <button className="btn-ghost" disabled={busy || !isActive} onClick={() => act(() => api.chaosInjectLive('backend_restart', live!.execution.id), 'Backend')}>🔄 Crash & restart the backend</button>
@@ -137,7 +139,7 @@ export default function Shield() {
           {!health?.backups.length ? <Empty>No backups yet. One is made at startup and every 5 minutes.</Empty> : (
             <ul className="space-y-1.5">
               {health.backups.map(b => (
-                <li key={b.file} className="flex items-center justify-between rounded-xl border-2 border-ink-700 bg-ink-850 px-3 py-1.5 text-[12.5px]">
+                <li key={b.file} className="flex items-center justify-between rounded-sm border-2 border-ink-700 bg-ink-850 px-3 py-1.5 text-[12.5px]">
                   <span className="font-mono text-slate-300">{b.file}</span>
                   <span className="text-slate-500">{b.size_kb} KB · {timeOf(b.created)}</span>
                 </li>

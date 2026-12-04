@@ -81,7 +81,7 @@ export default function Settings() {
                       {s.kind === 'int' && (
                         <input type="range" min={s.min ?? 0} max={s.max ?? 100} step={s.max && s.max > 10000 ? 10000 : s.max && s.max > 1000 ? 50 : 1}
                           value={Number(v ?? 0)} onChange={e => setDraft(d => ({ ...d, [s.key]: Number(e.target.value) }))}
-                          className="mt-2 w-full accent-[#FF8A1F]" />
+                          className="mt-2 w-full accent-[#E8301F]" />
                       )}
                     </div>
                     {s.kind === 'bool'
@@ -97,17 +97,17 @@ export default function Settings() {
 
         <Panel title="🌐 Game connection">
           <div className="flex items-center gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl border-2 border-b-4 border-ink-700 bg-ink-800 text-[26px]">{game?.key === 'remote' ? '🌐' : '🎮'}</span>
+            <span className="grid h-12 w-12 place-items-center rounded-sm border-2 border-b-4 border-ink-700 bg-ink-800 text-[26px]">{game?.key === 'remote' ? '🌐' : '🎮'}</span>
             <div>
               <div className="font-display text-[17px] text-slate-100">{game?.name ?? 'Built-in simulator'}</div>
               <Badge value="ACTIVE" tone="green" />
             </div>
           </div>
           <p className="mt-2 text-[12.5px] font-semibold text-slate-400">{game?.detail}</p>
-          <div className="mt-3 rounded-xl border-2 border-dashed border-ink-600 bg-ink-850 p-3 text-[12.5px] font-semibold text-slate-300">
+          <div className="mt-3 rounded-sm border-2 border-dashed border-ink-600 bg-ink-850 p-3 text-[12.5px] font-semibold text-slate-300">
             <b>Real network mode:</b> run the game server as its own program, then start RaidOS pointed at it. Closing the
             game-server window mid-battle is then a <i>real</i> disconnect that RaidOS recovers from.
-            <pre className="mt-2 overflow-x-auto rounded-lg bg-navy p-2 font-mono text-[11.5px] text-white">{`cd backend
+            <pre className="mt-2 overflow-x-auto border border-ink-700 bg-black p-2 font-mono text-[11.5px] text-slate-200">{`cd backend
 .\\.venv\\Scripts\\python -m uvicorn game_server.main:app --port 8100
 $env:RAIDOS_GAME_SERVER_URL="http://127.0.0.1:8100"
 .\\.venv\\Scripts\\python -m uvicorn app.main:app --port 8000`}</pre>

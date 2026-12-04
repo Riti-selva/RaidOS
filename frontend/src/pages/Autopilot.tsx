@@ -77,7 +77,7 @@ export default function Autopilot() {
             <div className="grid grid-cols-2 gap-2">
               {(['every', 'once'] as const).map(m => (
                 <button key={m} onClick={() => setForm({ ...form, mode: m })}
-                  className={`rounded-xl border-2 px-3 py-2 text-left text-[13px] transition ${form.mode === m ? 'border-clay bg-indigo-900 text-indigo-300' : 'border-ink-700 bg-ink-900 text-slate-300'}`}>
+                  className={`rounded-sm border-2 px-3 py-2 text-left text-[13px] transition ${form.mode === m ? 'border-clay bg-indigo-900 text-indigo-300' : 'border-ink-700 bg-ink-900 text-slate-300'}`}>
                   <div className="text-[18px]">{m === 'every' ? '🔁' : '1️⃣'}</div>
                   <b>{m === 'every' ? 'Repeat' : 'Run once'}</b>
                   <div className="text-[11.5px] text-slate-500">{m === 'every' ? 'several sessions on a timer' : 'a single session'}</div>
@@ -106,7 +106,7 @@ export default function Autopilot() {
           {schedules.length === 0 ? <Empty>No schedules yet. Create one on the left.</Empty> : (
             <ul className="space-y-2">
               {schedules.map(s => (
-                <li key={s.id} className={`rounded-xl border p-3 ${s.enabled ? 'border-emerald-400/40 bg-emerald-900' : 'border-ink-700 bg-ink-900'}`}>
+                <li key={s.id} className={`rounded-sm border p-3 ${s.enabled ? 'border-emerald-400/40 bg-emerald-900' : 'border-ink-700 bg-ink-900'}`}>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[20px]">{s.enabled ? '🤖' : '💤'}</span>
                     <span className="font-semibold text-slate-100">{s.name}</span>
@@ -138,7 +138,7 @@ export default function Autopilot() {
       <Panel title="Built-in automations (always on)" icon={<span>⚙️</span>}>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {AUTOMATIONS.map(a => (
-            <div key={a.title} className="card-lift rounded-xl border border-ink-700 bg-ink-950 p-3">
+            <div key={a.title} className="card-lift rounded-sm border border-ink-700 bg-ink-950 p-3">
               <div className="flex items-center gap-2"><span className="text-[24px]">{a.emoji}</span><b className="text-[14px] text-slate-100">{a.title}</b></div>
               <p className="mt-1 text-[12.5px] leading-snug text-slate-400">{a.text}</p>
             </div>

@@ -16,6 +16,7 @@ import { LogView, RecoveryList, StepTable } from '../components/Journal'
 import { RaidTimeline, LootStrip } from '../components/RaidTimeline'
 import DecisionExplainer from '../components/DecisionExplainer'
 import Narrator from '../components/art/Narrator'
+import { LiveChanges, YourCall } from '../components/OperatorPanel'
 import { timeOf } from '../utils/format'
 
 export default function LiveMonitor() {
@@ -120,6 +121,8 @@ export default function LiveMonitor() {
             </Banner>
           )}
 
+          <YourCall live={live} onDone={refresh} />
+
           {recent && (
             <Panel title="RaidOS just recovered" icon={<ShieldAlert size={15} />} className="mb-4"
               actions={<Link to="/sessions" className="text-[12px] font-medium text-indigo-300 hover:underline">Details on Recovery →</Link>}>
@@ -171,7 +174,9 @@ export default function LiveMonitor() {
                 <KV k="Battle"><span className="mono">{live.session?.raid_id ?? '—'}</span></KV>
                 <KV k="Recovery status"><Badge value={live.session?.recovery_status} /></KV>
                 <KV k="Last observation">{timeOf(live.session?.last_observation_at)}</KV>
+                <KV k="Game app"><Badge value={live.simulator.app ?? 'RUNNING'} tone={(live.simulator.app ?? 'RUNNING') === 'RUNNING' ? 'green' : 'red'} /></KV>
               </Panel>
+              <LiveChanges live={live} onDone={refresh} />
             </div>
           </div>
 
@@ -192,7 +197,7 @@ export default function LiveMonitor() {
 function Banner({ tone, icon, text, children }: { tone: 'red' | 'orange'; icon: React.ReactNode; text: string; children?: React.ReactNode }) {
   const cls = tone === 'red' ? 'border-rose-500/40 bg-rose-500/10 text-rose-200' : 'border-amber-500/40 bg-amber-500/10 text-amber-200'
   return (
-    <div className={`mb-4 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-sm ${cls}`}>
+    <div className={`mb-4 flex flex-wrap items-center gap-3 rounded-sm border px-4 py-3 text-sm ${cls}`}>
       {icon}<span className="flex-1">{text}</span>{children}
     </div>
   )

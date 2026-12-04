@@ -1,91 +1,40 @@
-// "Raidy", the RaidOS mascot: an original cartoon robot-knight.
-// Moods change the face and pose so the app can "talk" about what is happening.
+// The RaidOS guide: an original pixel-art knight. Moods add a small pixel
+// emote above his head so the app can "talk" about what is happening.
+import { PixelKnight } from './PixelArt'
+
 export type Mood = 'happy' | 'thinking' | 'worried' | 'alert' | 'celebrate' | 'sleeping'
 
+const EMOTE: Record<Mood, string | null> = {
+  happy: null, thinking: '…', worried: '!?', alert: '!', celebrate: '★', sleeping: 'z',
+}
+const EMOTE_COLOR: Record<Mood, string> = {
+  happy: '#E8301F', thinking: '#CDB0AA', worried: '#FFCF5C', alert: '#FF3B4E', celebrate: '#FFC94D', sleeping: '#8CCBFF',
+}
+
 export default function Mascot({ mood = 'happy', size = 96, bob = true }: { mood?: Mood; size?: number; bob?: boolean }) {
-  const armsUp = mood === 'celebrate'
+  const px = Math.max(2, Math.round(size / 24))
+  const emote = EMOTE[mood]
   return (
-    <svg viewBox="0 0 120 130" width={size} height={size * 130 / 120} role="img" aria-label={`Raidy the mascot, ${mood}`}
-      className={bob ? 'raidy-bob' : undefined} style={{ overflow: 'visible' }}>
-      {/* shadow */}
-      <ellipse cx="60" cy="124" rx="30" ry="5" fill="#1B2547" opacity=".12" />
-      {/* antenna + flag */}
-      <line x1="60" y1="14" x2="60" y2="30" stroke="#1B2547" strokeWidth="3" strokeLinecap="round" />
-      <path d="M60 14 L80 19 L60 25 Z" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" strokeLinejoin="round">
-        <animateTransform attributeName="transform" type="skewY" values="0;-6;0" dur="1.6s" repeatCount="indefinite" />
-      </path>
-      {/* arms */}
-      <g stroke="#1B2547" strokeWidth="3" strokeLinecap="round" fill="#FF7A00">
-        {armsUp
-          ? <><path d="M30 86 L14 58" fill="none" /><circle cx="13" cy="55" r="6" /><path d="M90 86 L106 58" fill="none" /><circle cx="107" cy="55" r="6" /></>
-          : <><path d="M30 88 L16 102" fill="none" /><circle cx="14" cy="104" r="6" /><path d="M90 88 L104 102" fill="none" /><circle cx="106" cy="104" r="6" /></>}
-      </g>
-      {/* body */}
-      <rect x="32" y="76" width="56" height="40" rx="12" fill="#FFFFFF" stroke="#1B2547" strokeWidth="3" />
-      <path d="M60 84 l10 4 v8 c0 7 -5 11 -10 13 c-5 -2 -10 -6 -10 -13 v-8 z" fill="#2FB84F" stroke="#1B2547" strokeWidth="2" />
-      <path d="M55 96 l4 4 l7 -8" fill="none" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      {/* head / helmet */}
-      <rect x="22" y="28" width="76" height="54" rx="22" fill="#FF7A00" stroke="#1B2547" strokeWidth="3" />
-      <rect x="31" y="40" width="58" height="32" rx="14" fill="#1B2547" />
-      <circle cx="28" cy="62" r="4" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" />
-      <circle cx="92" cy="62" r="4" fill="#FFC21A" stroke="#1B2547" strokeWidth="2" />
-      {/* face by mood */}
-      <Face mood={mood} />
-      {/* extras */}
-      {mood === 'worried' && <path d="M93 38 q4 7 0 10 q-4 -3 0 -10 z" fill="#7FD0FF" stroke="#1B2547" strokeWidth="1.5" />}
-      {mood === 'alert' && <g><rect x="101" y="18" width="7" height="18" rx="3" fill="#FF4D61" /><circle cx="104.5" cy="42" r="3.5" fill="#FF4D61" /></g>}
-      {mood === 'thinking' && <g fill="#56668F"><circle cx="100" cy="30" r="3" /><circle cx="107" cy="22" r="4" /><circle cx="114" cy="12" r="5" /></g>}
-      {mood === 'sleeping' && <g fontFamily="Fraunces, Georgia, serif" fontWeight="700" fill="#56668F"><text x="96" y="30" fontSize="14">z</text><text x="104" y="18" fontSize="18">Z</text></g>}
-      {mood === 'celebrate' && <g fill="#FFC21A" stroke="#1B2547" strokeWidth="1.2">
-        <path d="M10 30 l3 6 l6 1 l-5 4 l1 6 l-5 -3 l-5 3 l1 -6 l-5 -4 l6 -1 z" />
-        <path d="M108 26 l2.5 5 l5 1 l-4 3 l1 5 l-4.5 -2.5 l-4.5 2.5 l1 -5 l-4 -3 l5 -1 z" />
-      </g>}
-    </svg>
+    <div className={`relative inline-block ${bob ? 'raidy-bob' : ''}`} style={{ width: px * 23, height: px * 25 }} aria-label={`Knight guide, ${mood}`}>
+      <PixelKnight px={px} />
+      {emote && (
+        <span className="absolute -right-1 -top-2 grid min-w-6 place-items-center border-2 bg-ink-950 px-1 font-pixel text-[12px] leading-5"
+          style={{ borderColor: EMOTE_COLOR[mood], color: EMOTE_COLOR[mood] }}>{emote}</span>
+      )}
+    </div>
   )
 }
 
-function Face({ mood }: { mood: Mood }) {
-  const eye = '#FFFFFF'
-  switch (mood) {
-    case 'sleeping':
-      return <g stroke={eye} strokeWidth="3" strokeLinecap="round" fill="none"><path d="M42 56 q6 4 12 0" /><path d="M66 56 q6 4 12 0" /></g>
-    case 'worried':
-      return <g>
-        <path d="M40 48 l12 4 M80 48 l-12 4" stroke={eye} strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx="48" cy="58" r="4.5" fill={eye} /><circle cx="72" cy="58" r="4.5" fill={eye} />
-        <ellipse cx="60" cy="67" rx="4" ry="3" fill={eye} />
-      </g>
-    case 'alert':
-      return <g><circle cx="48" cy="55" r="6.5" fill={eye} /><circle cx="72" cy="55" r="6.5" fill={eye} />
-        <circle cx="48" cy="55" r="2.5" fill="#1B2547" /><circle cx="72" cy="55" r="2.5" fill="#1B2547" />
-        <rect x="55" y="64" width="10" height="4" rx="2" fill={eye} /></g>
-    case 'thinking':
-      return <g><path d="M42 55 h12" stroke={eye} strokeWidth="3.5" strokeLinecap="round" /><circle cx="72" cy="55" r="5" fill={eye} />
-        <path d="M52 66 q8 -3 16 0" stroke={eye} strokeWidth="2.5" fill="none" strokeLinecap="round" /></g>
-    case 'celebrate':
-      return <g stroke={eye} strokeWidth="3.5" strokeLinecap="round" fill="none"><path d="M42 57 q6 -7 12 0" /><path d="M66 57 q6 -7 12 0" />
-        <path d="M48 63 q12 10 24 0" fill={eye} /></g>
-    default: // happy
-      return <g><ellipse cx="48" cy="55" rx="4.5" ry="5.5" fill={eye} /><ellipse cx="72" cy="55" rx="4.5" ry="5.5" fill={eye} />
-        <path d="M50 64 q10 7 20 0" stroke={eye} strokeWidth="3" fill="none" strokeLinecap="round" /></g>
-  }
-}
-
-/** Mascot with a speech bubble. */
+/** Knight with a speech box in the reference's framed text-box style. */
 export function MascotSays({ mood, children, size = 72, tone = 'cream' }: {
   mood: Mood; children: React.ReactNode; size?: number; tone?: 'cream' | 'red' | 'amber' | 'green'
 }) {
-  const bubble = {
-    cream: 'border-ink-600 bg-ink-900',
-    red: 'border-rose-400/60 bg-rose-900',
-    amber: 'border-amber-400/70 bg-amber-950',
-    green: 'border-emerald-400/50 bg-emerald-900',
-  }[tone]
+  const edge = { cream: 'border-ink-600', red: 'border-rose-400', amber: 'border-amber-400', green: 'border-emerald-400' }[tone]
   return (
     <div className="flex items-end gap-3">
       <div className="shrink-0"><Mascot mood={mood} size={size} /></div>
-      <div className={`relative mb-4 rounded-2xl border-2 px-4 py-2.5 text-[13.5px] leading-snug text-slate-200 shadow-paper ${bubble}`}>
-        <span className={`absolute -left-[9px] bottom-3 h-4 w-4 rotate-45 border-b-2 border-l-2 ${bubble}`} />
+      <div className={`relative mb-3 border bg-ink-900/95 px-4 py-2.5 text-[14px] leading-snug text-slate-200 shadow-paper ${edge}`}>
+        <span className={`absolute -left-[7px] bottom-3 h-3 w-3 rotate-45 border-b border-l bg-ink-900 ${edge}`} />
         <span className="relative">{children}</span>
       </div>
     </div>

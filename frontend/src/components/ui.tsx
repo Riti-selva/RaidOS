@@ -22,10 +22,10 @@ export function toneOf(value: string | null | undefined): keyof typeof TONES {
       return 'violet'
     case 'RUNNING': case 'STARTED': case 'RECOVERING': case 'RECONNECTING': case 'RECONCILING':
       return 'blue'
-    case 'VERIFY': case 'RETRY': case 'WAIT': case 'SERVER_MAINTENANCE': case 'PAUSED': case 'WAITING_RECONNECT': case 'WAITING_FOR_CONNECTION':
+    case 'VERIFY': case 'RETRY': case 'WAIT': case 'RESTART': case 'SERVER_MAINTENANCE': case 'PAUSED': case 'WAITING_RECONNECT': case 'WAITING_FOR_CONNECTION':
     case 'UNKNOWN': case 'MANUAL_VERIFICATION_REQUIRED': case 'ENDED':
       return 'orange'
-    case 'FAILED': case 'STOPPED': case 'DISCONNECTED': case 'PAUSE': case 'CONNECTION_LOST': case 'OFFLINE':
+    case 'FAILED': case 'STOPPED': case 'DISCONNECTED': case 'PAUSE': case 'CONNECTION_LOST': case 'GAME_CRASHED': case 'GAME_FROZEN': case 'OFFLINE':
       return 'red'
     case 'PENDING': case 'NONE':
       return 'gray'
@@ -37,7 +37,7 @@ export function toneOf(value: string | null | undefined): keyof typeof TONES {
 export function Badge({ value, tone, dot = true, raw = false }: { value: string | null | undefined; tone?: string; dot?: boolean; raw?: boolean }) {
   const t = TONES[tone ?? toneOf(value)] ?? TONES.gray
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${t}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap border px-1.5 py-0.5 font-pixel text-[10.5px] uppercase tracking-wide ${t}`}>
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />}
       {raw ? value : value ? value.replace(/_/g, ' ') : '—'}
     </span>
@@ -90,8 +90,8 @@ export function KV({ k, children }: { k: string; children: ReactNode }) {
 /** Chunky striped "XP bar". */
 export function Progress({ value, tone = 'bg-indigo-500' }: { value: number; tone?: string }) {
   return (
-    <div className="h-3.5 w-full overflow-hidden rounded-full border-2 border-ink-700 bg-ink-800 p-[1px]">
-      <div className={`xp-fill h-full rounded-full transition-all duration-700 ${tone}`} style={{ width: `${Math.max(value, value > 0 ? 4 : 0)}%` }} />
+    <div className="h-3 w-full overflow-hidden border border-ink-600 bg-black p-[2px]">
+      <div className={`xp-fill h-full transition-all duration-700 ${tone}`} style={{ width: `${Math.max(value, value > 0 ? 4 : 0)}%` }} />
     </div>
   )
 }
@@ -120,15 +120,15 @@ export function CountUp({ value, duration = 900 }: { value: number | string; dur
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border-2 border-dashed border-ink-600 bg-ink-850 px-4 py-8 text-center text-sm font-bold text-slate-500">{children}</div>
+  return <div className="border border-dashed border-ink-600 bg-black/30 px-4 py-8 text-center text-[14px] text-slate-500">{children}</div>
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-[34px] leading-tight tracking-wide text-white [text-shadow:0_3px_0_#1B2547,0_0_18px_rgba(27,37,71,.25)]">{title}</h1>
-        {subtitle && <p className="mt-1 inline-block max-w-3xl rounded-xl bg-white/80 px-3 py-1 text-sm font-bold text-slate-400 backdrop-blur">{subtitle}</p>}
+        <h1 className="font-display text-[30px] font-extrabold leading-tight text-slate-100 [text-shadow:2px_2px_0_#000]">{title}</h1>
+        {subtitle && <p className="mt-2 max-w-3xl text-[14px] text-slate-400">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

@@ -34,7 +34,7 @@ export default function SimulatorPanel({ sim, controls = true, onChange }: {
       </div>
 
       {/* illustrated game screen */}
-      <div className="relative m-3 overflow-hidden rounded-lg border border-ink-600 bg-[#1B2547] p-1.5">
+      <div className="relative m-3 overflow-hidden rounded-lg border border-ink-600 bg-black p-1.5">
         <GameScreen sim={sim} />
         <div className="flex items-center justify-between px-1.5 pb-0.5 pt-1.5">
           <Badge value={screen} />
@@ -68,6 +68,8 @@ export default function SimulatorPanel({ sim, controls = true, onChange }: {
             <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => trigger('delay_response')}>Delay response</button>
             <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => trigger('reject_deploy')}>Reject next deploy</button>
             <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => trigger('dry_spell')}>Dry spell</button>
+            <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => trigger('crash_app')}>Crash game app</button>
+            <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => trigger('freeze_app')}>Freeze game app</button>
           </div>
         </div>
       )}

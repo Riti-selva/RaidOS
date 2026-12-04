@@ -46,6 +46,12 @@ export const SCENARIOS: Scenario[] = [
   { type: 'server_maintenance', title: 'Server maintenance break', art: '🛠️', badge: '⏳', group: 'Server',
     story: 'The game goes into a short maintenance break just as you attack.',
     expect: 'WAIT', lesson: 'Waits with growing pauses and resumes on its own. No human needed.' },
+  { type: 'game_crash', title: 'Game app crashes after a tap', art: '📵', badge: '⚔️', group: 'Device',
+    story: 'The game app crashes a split second after troops were sent. The battle may already be running on the server.',
+    expect: 'RESTART', lesson: 'Restarts the app, finds proof the attack happened and never attacks twice.' },
+  { type: 'game_freeze', title: 'Game freezes mid-battle', art: '🥶', badge: '🔄', group: 'Device',
+    story: 'The screen freezes during a battle and ignores every tap.',
+    expect: 'RESTART', lesson: 'Force-closes and restarts the game, then rejoins the same battle.' },
   { type: 'unexpected_popup', title: 'Surprise offer pop-up', art: '🎁', badge: '💎', group: 'Game',
     story: 'A "special offer" window covers the screen during the search.',
     expect: 'RESUME', lesson: 'Closes it safely; it never buys anything or repeats a step.' },
@@ -61,10 +67,10 @@ export const SCENARIOS: Scenario[] = [
 ]
 
 export const GROUP_STYLE: Record<ScenarioGroup, { chip: string; bg: string; emoji: string }> = {
-  Connection: { chip: 'border-sky-400/40 bg-sky-900 text-sky-300', bg: 'bg-[#E2F0FF]', emoji: '📡' },
-  Device: { chip: 'border-violet-400/40 bg-violet-900 text-violet-300', bg: 'bg-[#F0E9FF]', emoji: '📱' },
-  Server: { chip: 'border-amber-400/50 bg-amber-950 text-amber-300', bg: 'bg-[#FFF7D6]', emoji: '🖥️' },
-  Game: { chip: 'border-emerald-400/40 bg-emerald-900 text-emerald-300', bg: 'bg-[#E3F8E8]', emoji: '🎮' },
+  Connection: { chip: 'border-sky-400/40 bg-sky-900 text-sky-300', bg: 'bg-sky-900', emoji: '📡' },
+  Device: { chip: 'border-violet-400/40 bg-violet-900 text-violet-300', bg: 'bg-violet-900', emoji: '📱' },
+  Server: { chip: 'border-amber-400/50 bg-amber-950 text-amber-300', bg: 'bg-amber-900', emoji: '🖥️' },
+  Game: { chip: 'border-emerald-400/40 bg-emerald-900 text-emerald-300', bg: 'bg-emerald-900', emoji: '🎮' },
 }
 
 export function scenarioOf(type: string): Scenario | undefined {

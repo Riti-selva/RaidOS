@@ -68,7 +68,7 @@ export default function Companion() {
       <div className="space-y-5">
         <section className="panel relative flex flex-wrap items-center gap-6 overflow-hidden p-6">
           <div className="relative">
-            <div className="grid h-40 w-28 place-items-center rounded-[22px] border-[5px] border-navy bg-[#5FC24E] shadow-chunky">
+            <div className="grid h-40 w-28 place-items-center rounded-sm border-[5px] border-ink-600 bg-[#5FC24E] shadow-chunky">
               <span className="float-slow text-[46px]">🏰</span>
             </div>
             <div className="absolute -bottom-3 -right-10"><Mascot mood="happy" size={70} /></div>
@@ -93,7 +93,7 @@ export default function Companion() {
           {sessions.length === 0 ? <Empty>No companion sessions yet.</Empty> : (
             <ul className="grid gap-2 md:grid-cols-2">
               {sessions.map(s => (
-                <li key={s.id} className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3 text-[13px]">
+                <li key={s.id} className="rounded-sm border-2 border-ink-700 bg-ink-850 p-3 text-[13px]">
                   <div className="flex items-center justify-between"><b className="text-slate-100">{s.game}</b><Badge value={s.status} /></div>
                   <div className="mt-1 font-semibold text-slate-500">{s.state.raids_done}/{s.raids_planned} raids · ⭐ {s.state.stars} · 🪙 {compactNumber(s.state.loot.gold)} · {timeOf(s.created_at)}</div>
                 </li>
@@ -125,7 +125,7 @@ export default function Companion() {
           <div key={String(l)} className="panel px-4 py-3 text-center"><div className="text-[24px]">{e}</div><div className="font-display text-[24px] text-slate-100">{v}</div><div className="text-[11px] font-extrabold uppercase text-slate-500">{l}</div></div>
         ))}
       </div>
-      <Progress value={percent(st.raids_done, current.raids_planned)} tone="bg-[#FF8A1F]" />
+      <Progress value={percent(st.raids_done, current.raids_planned)} tone="bg-[#E8301F]" />
 
       <div className="grid gap-4 xl:grid-cols-5">
         <Panel title="🎮 Log your real raid" className="xl:col-span-3">
@@ -135,18 +135,18 @@ export default function Companion() {
               const doneNow = st.phase === s.kind
               return (
                 <button key={s.kind} disabled={busy} onClick={() => log(s.kind)}
-                  className={`btn flex-col !gap-0.5 !py-3 ${next ? 'pulse-ring border-[#C25600] bg-[#FF8A1F] text-white' : doneNow ? 'border-[#16893A] bg-[#E3F8E8] text-[#16893A]' : 'border-ink-600 bg-white text-slate-200'}`}>
+                  className={`btn flex-col !gap-0.5 !py-3 ${next ? 'pulse-ring border-[#FF6A5C] bg-[#E8301F] text-white' : doneNow ? 'border-[#16893A] bg-emerald-900 text-emerald-300' : 'border-ink-600 bg-ink-900 text-slate-200'}`}>
                   <span className="text-[26px]">{s.emoji}</span>{s.label}{next && <span className="text-[10px] uppercase opacity-90">next</span>}
                 </button>
               )
             })}
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3">
+            <div className="rounded-sm border-2 border-ink-700 bg-ink-850 p-3">
               <div className="label mb-1">Base found: total loot</div>
               <input className="input" type="number" min={0} step={50000} value={loot} onChange={e => setLoot(Math.max(0, Number(e.target.value) || 0))} />
             </div>
-            <div className="rounded-xl border-2 border-ink-700 bg-ink-850 p-3">
+            <div className="rounded-sm border-2 border-ink-700 bg-ink-850 p-3">
               <div className="label mb-1">Battle result</div>
               <div className="flex items-center gap-1">
                 {[1, 2, 3].map(n => (
@@ -156,7 +156,7 @@ export default function Companion() {
                 ))}
                 <span className="ml-2 text-[12px] font-bold text-slate-500">{result.destruction}%</span>
               </div>
-              <input type="range" min={0} max={100} value={result.destruction} onChange={e => setResult(r => ({ ...r, destruction: Number(e.target.value) }))} className="w-full accent-[#FF8A1F]" />
+              <input type="range" min={0} max={100} value={result.destruction} onChange={e => setResult(r => ({ ...r, destruction: Number(e.target.value) }))} className="w-full accent-[#E8301F]" />
               <div className="mt-1 grid grid-cols-2 gap-2">
                 <input className="input" type="number" min={0} step={10000} value={result.gold} onChange={e => setResult(r => ({ ...r, gold: Math.max(0, Number(e.target.value) || 0) }))} aria-label="gold" />
                 <input className="input" type="number" min={0} step={10000} value={result.elixir} onChange={e => setResult(r => ({ ...r, elixir: Math.max(0, Number(e.target.value) || 0) }))} aria-label="elixir" />
@@ -188,14 +188,14 @@ export default function Companion() {
               <button className="btn-warn flex-col !py-2.5" disabled={busy} onClick={() => trouble('unsure')}><span className="text-[22px]">🤔</span>Not sure</button>
             </div>
             {advice && (
-              <div className="pop-in mt-3 rounded-2xl border-[3px] border-navy bg-white p-3">
+              <div className="pop-in mt-3 rounded-sm border border-ink-600 bg-ink-950 p-3">
                 <div className="flex items-center gap-2">
                   <span className="text-[26px]">{advice.emoji}</span>
                   <span className={`stamp ${DECISION_STYLE[advice.decision] ?? DECISION_STYLE.VERIFY}`}>{advice.decision}</span>
                   <b className="font-display text-[16px] text-slate-100">{advice.title}</b>
                 </div>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] font-semibold text-slate-300">{advice.advice.map(a => <li key={a}>{a}</li>)}</ul>
-                {advice.do_not !== 'Nothing to undo' && <div className="mt-2 rounded-xl bg-rose-900 px-3 py-1.5 text-[13px] font-black text-rose-300">🚫 {advice.do_not}</div>}
+                {advice.do_not !== 'Nothing to undo' && <div className="mt-2 rounded-sm bg-rose-900 px-3 py-1.5 text-[13px] font-black text-rose-300">🚫 {advice.do_not}</div>}
               </div>
             )}
           </Panel>
@@ -206,7 +206,7 @@ export default function Companion() {
         {current.events.length === 0 ? <Empty>Tap “Army ready” to begin.</Empty> : (
           <ol className="space-y-1.5">
             {[...current.events].reverse().map(e => (
-              <li key={e.id} className="flex items-center gap-3 rounded-xl border-2 border-ink-700 bg-ink-850 px-3 py-1.5 text-[13px]">
+              <li key={e.id} className="flex items-center gap-3 rounded-sm border-2 border-ink-700 bg-ink-850 px-3 py-1.5 text-[13px]">
                 <span className="font-mono text-[11px] text-slate-500">{timeOf(e.created_at)}</span>
                 <b className="text-slate-200">{e.label}</b>
                 {e.kind === 'battle_result' && <span className="font-semibold text-slate-400">{'⭐'.repeat(Number(e.data.stars))} {e.data.destruction}% · +{compactNumber(Number(e.data.gold))} gold</span>}

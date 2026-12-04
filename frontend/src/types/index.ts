@@ -1,7 +1,7 @@
 // Shared TypeScript types that mirror the backend JSON responses.
 
 export type StepStatus = 'PENDING' | 'STARTED' | 'COMPLETED' | 'VERIFIED' | 'FAILED' | 'UNKNOWN'
-export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE' | 'REROUTE' | 'WAIT'
+export type Decision = 'RESUME' | 'VERIFY' | 'RETRY' | 'PAUSE' | 'COMPLETE' | 'REROUTE' | 'WAIT' | 'RESTART' | 'ROLLBACK'
 
 export interface NodeConfig {
   [key: string]: string | number | boolean | undefined
@@ -126,6 +126,8 @@ export interface SimulatorSnapshot {
   deploy_count: number
   response_pending: boolean
   maintenance?: boolean
+  app?: 'RUNNING' | 'CRASHED' | 'FROZEN'
+  app_restarts?: number
   reject_next?: string | null
   forced_low_loot: number
   delay_next_response: boolean
@@ -323,3 +325,11 @@ export interface CompanionSessionT {
   created_at: string; ended_at: string | null; state: CompanionState; events: CompanionEventT[]
 }
 export interface CompanionAdvice { decision: string; emoji: string; title: string; advice: string[]; do_not: string; phase: string | null; seconds_left: number | null }
+
+export interface Analytics {
+  recovery_score: number; runs: number; recoveries_total: number; recoveries_automatic: number; recoveries_manual: number
+  duplicates_prevented: number; duplicate_actions: number; failed_steps: number; plan_b_moves: number; game_restarts: number
+  rollbacks: number; avg_recovery_seconds: number; max_recovery_seconds: number; decisions: Record<string, number>
+  per_run: { id: string; name: string; status: string; raids: number; recoveries: number; manual: number; started_at: string }[]
+}
+export interface RunParams { overrides: Record<string, number | string>; history: { at: string; changes: Record<string, unknown>; raid: number }[]; total_raids: number; strategies: string[] }

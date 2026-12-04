@@ -78,7 +78,7 @@ export default function GameScreen({ sim }: { sim: SimulatorSnapshot }) {
   const res = sim.battle_result
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full rounded-md" role="img" aria-label={`Simulator screen: ${overlay}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" style={{ filter: "sepia(.45) saturate(1.5) hue-rotate(-28deg) brightness(.82) contrast(1.08)" }} role="img" aria-label={`Simulator screen: ${overlay}`}>
       <defs>
         <pattern id="gs-grass" width="16" height="16" patternUnits="userSpaceOnUse">
           <rect width="16" height="16" fill="#5FC24E" /><path d="M3 12l2-4M10 6l1-3" stroke="#4EA83F" strokeWidth={1} />

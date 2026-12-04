@@ -76,7 +76,7 @@ export default function ScenarioLab() {
           (your own village is never touched), then show you exactly what I saw and decided.
         </MascotSays>
         <div className="flex items-center gap-3">
-          <div className="rounded-xl border border-ink-700 bg-ink-900 px-4 py-2 text-center shadow-paper">
+          <div className="rounded-sm border border-ink-700 bg-ink-900 px-4 py-2 text-center shadow-paper">
             <div className="font-display text-[24px] font-bold text-emerald-300">{passed}/{SCENARIOS.length}</div>
             <div className="text-[11px] text-slate-500">handled correctly</div>
           </div>
@@ -165,12 +165,12 @@ function ComicStrip({ test }: { test: ChaosTest }) {
   const obs = (r.observed_state ?? {}) as Record<string, unknown>
   const saved = (r.last_saved_state ?? {}) as { step?: Record<string, unknown> | null }
   const panels = [
-    { n: 1, title: 'What happened', art: s?.art ?? '💥', body: s?.story ?? r.description, tone: 'bg-[#E2F0FF]' },
-    { n: 2, title: 'What RaidOS saw', art: '🔎', tone: 'bg-[#FFF7D6]',
+    { n: 1, title: 'What happened', art: s?.art ?? '💥', body: s?.story ?? r.description, tone: 'bg-sky-900' },
+    { n: 2, title: 'What RaidOS saw', art: '🔎', tone: 'bg-amber-900',
       body: `Journal: step "${String(saved.step?.node ?? '—')}" was ${String(saved.step?.status ?? '—')}. Simulator: ${String(obs.display_state ?? '—').replace(/_/g, ' ').toLowerCase()}${obs.battle_id ? `, battle ${String(obs.battle_id)}` : ''}.` },
-    { n: 3, title: 'What it decided', art: DECISION_EMOJI[r.recovery_decision] ?? '🧠', tone: 'bg-[#FFF0E0]',
+    { n: 3, title: 'What it decided', art: DECISION_EMOJI[r.recovery_decision] ?? '🧠', tone: 'bg-indigo-900',
       body: main ? main.reason : 'Normal branching handled it; no recovery needed.' },
-    { n: 4, title: 'The result', art: test.passed ? '🏆' : '⚠️', tone: test.passed ? 'bg-[#E3F8E8]' : 'bg-[#FFE6EA]',
+    { n: 4, title: 'The result', art: test.passed ? '🏆' : '⚠️', tone: test.passed ? 'bg-emerald-900' : 'bg-rose-900',
       body: `${r.raids_completed} raids finished, ${r.deploy_count} deployments, ${r.action_repeated ? 'an action WAS repeated' : 'nothing repeated'}. Final status: ${r.final_status.toLowerCase()}.` },
   ]
   return (
@@ -178,10 +178,10 @@ function ComicStrip({ test }: { test: ChaosTest }) {
       actions={<span className="font-mono text-[11px] text-slate-500">{r.execution_id}</span>}>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {panels.map((p, i) => (
-          <div key={p.n} className="pop-in relative overflow-hidden rounded-xl border-2 border-[#1B2547] bg-ink-900" style={{ animationDelay: `${i * 160}ms` }}>
+          <div key={p.n} className="pop-in relative overflow-hidden rounded-sm border-2 border-ink-600 bg-ink-900" style={{ animationDelay: `${i * 160}ms` }}>
             <div className={`flex h-24 items-center justify-center ${p.tone}`}><span className="text-[46px]">{p.art}</span></div>
-            <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full border-2 border-[#1B2547] bg-ink-900 font-display text-[12px] font-bold text-slate-100">{p.n}</span>
-            <div className="border-t-2 border-[#1B2547] p-3">
+            <span className="absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full border-2 border-ink-600 bg-ink-900 font-display text-[12px] font-bold text-slate-100">{p.n}</span>
+            <div className="border-t-2 border-ink-600 p-3">
               <div className="font-display text-[14px] font-semibold text-slate-100">{p.title}</div>
               <p className="mt-1 text-[12.5px] leading-snug text-slate-300">{p.body}</p>
             </div>

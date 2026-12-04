@@ -30,6 +30,36 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Chaos Replay Lab.** 10 failure types (including deployment rejected and dry spell) plus the 3 session cases, deterministic replays, live injection, and a test report.
 - **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
 
+## Proposal → prototype
+
+| Proposed feature | Where it is in the prototype |
+|---|---|
+| Custom workflow builder | Workflows page (React Flow, 12 node types, templates, Plan B branches) |
+| Real-time execution & live dashboard | Arena page, WebSocket updates after every step |
+| Dual-state reconciliation (RESUME / VERIFY / RETRY / PAUSE / COMPLETE) | `reconciliation_engine.py`, `recovery_engine.py` |
+| Proof-carrying execution, step statuses, idempotency keys | `execution_engine.py`, `proof_engine.py` |
+| Write-ahead journal | STARTED is committed before any action is sent |
+| Session Continuity Manager (active / ended / unknown) | `session_manager.py`, Recovery page |
+| Game application crash / freeze recovery | `game_recovery.py`: controlled restart (limited tries), then verify; manual pause if it won't start |
+| RaidOS dashboard crash recovery | `CrashGuard`: the engine keeps running; "Restore view" rebuilds the screen from the journal |
+| Backend crash recovery | startup recovery reconciles every unfinished run |
+| Worker crash recovery with leases + fencing tokens | `acquire_lease` / `renew_lease`; a replaced worker is fenced out |
+| Database and game server failure handling | Shield: safe mode "no journal, no action"; Session Continuity for the game server |
+| Workflow Fixate (immutable versions) | every save is a new version; runs stay pinned |
+| Live workflow modification | Arena → Live changes (loot target, strategy, raid count, gold) for the running run only |
+| Automatic rollback (Saga) | `operator.rollback`: idempotent compensations in reverse order; battles are kept as not undoable |
+| Recovery decision engine with explanations | every decision is stored with its reason and shown as an animation |
+| Human-in-the-loop recovery | Arena → Your call: it happened / it did not happen / roll back / cancel |
+| Evidence and audit trail | proof per step (simulator event + observation snapshot), recovery history |
+| Replay and debugging | Reports → Replay (step through a run, jump to problem steps) and Compare (two runs side by side) |
+| Chaos testing | Drills: 16 deterministic scenarios incl. game crash and freeze |
+| Recovery score and analytics | Reports → Analytics: score, recovery time, duplicates prevented, manual cases |
+| Safety and resource limits | retry, restart, Plan B, search, spend and raid limits, run timeout, emergency stop |
+
+**Technology note.** The proposal lists Node.js, PostgreSQL, Redis + BullMQ. The hackathon prototype implements the same ideas with Python/FastAPI, SQLite in WAL mode (persistent journal, checkpoints, versions) and in-process asyncio workers with leases and fencing tokens instead of a Redis queue. The engine only talks to the database through SQLAlchemy, so moving to PostgreSQL is a connection-string change; a queue such as BullMQ or Redis would replace the in-process runner.
+
+**Design.** The UI follows a red and black pixel-art game presentation layout (framed screen, menu bar, page counter, slides). All characters and art are original drawings made for RaidOS. The font is Inter.
+
 ## Project structure
 
 ```
@@ -60,7 +90,7 @@ raidos/
 │   │   │   ├── chaos_engine.py          deterministic replays + live injection
 │   │   │   ├── journal.py / serializers.py / runner.py
 │   │   └── websocket/manager.py
-│   ├── tests/                   48 pytest tests
+│   ├── tests/                   71 pytest tests
 │   └── requirements.txt
 ├── frontend/                    React · TypeScript · Vite · Tailwind · React Flow
 │   └── src/ pages/ components/ nodes/ context/ hooks/ services/ types/ utils/

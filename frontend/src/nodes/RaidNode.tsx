@@ -42,10 +42,10 @@ function RaidNode({ data, selected }: NodeProps) {
   const runtime = d.runtimeStatus ? RUNTIME_RING[d.runtimeStatus] ?? '' : ''
 
   return (
-    <div className={`min-w-[176px] rounded-2xl border-2 border-b-[5px] bg-white shadow-paper ${style.ring} ${selected ? '!border-indigo-400' : ''} ${runtime}`}>
+    <div className={`min-w-[176px] rounded-sm border-2 border-b-[3px] bg-ink-900 shadow-paper ${style.ring} ${selected ? '!border-indigo-400' : ''} ${runtime}`}>
       {spec.hasInput && <Handle type="target" position={Position.Left} className="!bg-slate-400" />}
       <div className="flex items-center gap-2.5 px-3 py-2.5">
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 border-current/20 ${style.chip}`}><Icon size={16} /></span>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-sm border-2 border-current/20 ${style.chip}`}><Icon size={16} /></span>
         <div className="min-w-0">
           <div className="truncate text-[12.5px] font-semibold text-slate-100">{d.label || spec.label}</div>
           <div className="truncate text-[10.5px] text-slate-500">{info ?? spec.label}</div>

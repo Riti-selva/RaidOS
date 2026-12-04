@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import CrashGuard from './components/CrashGuard'
 import { LiveProvider } from './context/LiveContext'
 import { ToastProvider } from './context/ToastContext'
 import { PrefsProvider } from './context/PrefsContext'
@@ -16,6 +17,7 @@ import Companion from './pages/Companion'
 
 export default function App() {
   return (
+    <CrashGuard>
     <ToastProvider>
       <PrefsProvider>
       <LiveProvider>
@@ -39,5 +41,6 @@ export default function App() {
       </LiveProvider>
       </PrefsProvider>
     </ToastProvider>
+    </CrashGuard>
   )
 }

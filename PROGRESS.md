@@ -31,9 +31,9 @@ Its main idea: **after a failure, RaidOS never blindly replays an action.** It c
 6. Execution History: per-run journal and recovery report
 
 **Testing and verification**
-- 62 backend tests (pytest), all passing (Plan B, maintenance, Autopilot, failsafe, real game server, Companion, settings). They include "a verified action is never executed again after a crash".
+- 71 backend tests (pytest), all passing, covering every recovery path including game crash/freeze, worker fencing, Saga rollback and live changes.
 - 9 frontend unit tests (Vitest), all passing. The production build succeeds.
-- Chaos suite: **14 of 14 real-world scenarios handled correctly**, with zero duplicate actions.
+- Chaos suite: **16 of 16 failure scenarios handled correctly**, with zero duplicate actions.
 - Tested live in the browser: disconnecting during the raid-4 battle resumed the same battle with no redeploy. A real backend kill and restart still finished 10/10 raids with exactly 10 deployments.
 
 **Docs:** README, architecture notes, API reference, demo guide.

@@ -3,7 +3,7 @@
 import axios, { AxiosError } from 'axios'
 import type {
   ActionResult, ChaosTest, DashboardStats, ExecutionDetail, ExecutionSummary, Graph,
-  AdapterInfo, AppSettings, CompanionAdvice, CompanionSessionT, JournalStep, SystemHealth, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
+  AdapterInfo, Analytics, AppSettings, RunParams, CompanionAdvice, CompanionSessionT, JournalStep, SystemHealth, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
 } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 30000 })
@@ -97,6 +97,15 @@ export const api = {
   companionTrouble: (id: string, what: string) =>
     http.post<{ advice: CompanionAdvice; session: CompanionSessionT }>(`/companion/sessions/${id}/trouble`, { what }).then(r => r.data),
   companionEnd: (id: string) => http.post<CompanionSessionT>(`/companion/sessions/${id}/end`).then(r => r.data),
+
+  // operator tools
+  analytics: () => http.get<Analytics>('/dashboard/analytics').then(r => r.data),
+  runParams: (id: string) => http.get<RunParams>(`/executions/${id}/params`).then(r => r.data),
+  setRunParams: (id: string, changes: Record<string, number | string>) =>
+    http.patch<{ ok: boolean; applied: string[] }>(`/executions/${id}/params`, changes).then(r => r.data),
+  decide: (id: string, choice: 'confirm_done' | 'confirm_not_done' | 'cancel' | 'rollback') =>
+    http.post<{ ok: boolean; decision?: string; reason: string; undone?: string[]; kept?: string[] }>(`/executions/${id}/decide`, { choice }).then(r => r.data),
+  rollback: (id: string) => http.post<{ ok: boolean; reason: string; undone: string[]; kept: string[]; skipped: string[] }>(`/executions/${id}/rollback`).then(r => r.data),
 
   // dashboard
   adapters: () => http.get<AdapterInfo[]>('/dashboard/adapters').then(r => r.data),

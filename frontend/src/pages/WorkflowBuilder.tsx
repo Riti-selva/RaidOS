@@ -181,8 +181,8 @@ function BuilderInner() {
         <div className="pop-in grid gap-3 border-b border-ink-700 bg-ink-950 p-4 sm:grid-cols-2 xl:grid-cols-4">
           {templates.map(t => (
             <button key={t.key} disabled={busy} onClick={() => applyTemplate(t.key)}
-              className="card-lift flex items-start gap-3 rounded-xl border border-ink-700 bg-ink-900 p-3 text-left disabled:opacity-50">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink-800 text-[26px]">{t.emoji}</span>
+              className="card-lift flex items-start gap-3 rounded-sm border border-ink-700 bg-ink-900 p-3 text-left disabled:opacity-50">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-sm bg-ink-800 text-[26px]">{t.emoji}</span>
               <span className="min-w-0">
                 <span className="block font-display text-[15px] font-semibold text-slate-100">{t.name}</span>
                 <span className="mt-0.5 block text-[12px] leading-snug text-slate-500">{t.description}</span>

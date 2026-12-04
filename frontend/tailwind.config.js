@@ -1,12 +1,11 @@
 /** @type {import('tailwindcss').Config} */
-// RaidOS "Sky Arena" game theme.
-// The colour names used across components are re-mapped to a bright, cartoon
-// game palette, so every page picks up the new look automatically:
-//   ink     -> card / surface whites and soft sky tints, light outlines
-//   slate   -> deep "ink navy" text
-//   indigo  -> sunset orange (primary)     emerald -> leaf green (success)
-//   amber   -> gold (warning / loot)       rose    -> ruby red (danger)
-//   sky     -> sky blue (info)             violet  -> magic purple
+// RaidOS "Crimson Pixel" theme - modelled on a red/black pixel-art game
+// presentation: deep black-red backgrounds, red smoke, thin red frames,
+// white pixel headings and red accents.
+// Colour names used across the components are re-mapped here, so every page
+// picks up the theme automatically:
+//   ink -> dark surfaces and red-tinted frames   slate -> light text
+//   indigo/clay -> crimson accent                 emerald/amber/rose/sky/violet -> status colours (dark-friendly)
 const ramp = (text, mid, tint) => ({
   100: text, 200: text, 300: text, 400: mid, 500: mid, 600: mid, 700: text, 800: text, 900: tint, 950: tint,
 })
@@ -16,45 +15,49 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Nunito', 'ui-rounded', 'Segoe UI', 'system-ui', 'sans-serif'],
-        display: ['"Lilita One"', '"Arial Rounded MT Bold"', 'Nunito', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        display: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        pixel: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'Consolas', 'monospace'],
       },
-      borderRadius: { lg: '12px', xl: '16px', '2xl': '22px' },
+      borderRadius: { lg: '2px', xl: '3px', '2xl': '4px', full: '9999px' },
       colors: {
         ink: {
-          950: '#EAF4FF', // page wash behind cards
-          900: '#FFFFFF', // cards
-          850: '#F7FBFF',
-          800: '#EEF4FF', // recessed wells, hover
-          700: '#D4E2F7', // light outline
-          600: '#B9CCEC', // stronger outline
-          500: '#8EA3C8',
+          950: '#0B0303', // page
+          900: '#170606', // panels
+          850: '#1E0808',
+          800: '#2A0B0A', // wells, hover
+          700: '#5C1713', // frame lines
+          600: '#8E2018', // strong frame
+          500: '#B8342A',
         },
         slate: {
-          100: '#1B2547', 200: '#1B2547', 300: '#2C3A63', 400: '#56668F',
-          500: '#7787AB', 600: '#9AA8C6', 700: '#B9CCEC', 800: '#D4E2F7', 900: '#EEF4FF',
+          100: '#F7EEEB', 200: '#F7EEEB', 300: '#E9D6D1', 400: '#CDB0AA', 500: '#A8847E',
+          600: '#7E5C57', 700: '#5C1713', 800: '#3A0E0C', 900: '#2A0B0A',
         },
-        indigo: { ...ramp('#D85C00', '#FF8A1F', '#FFF0E0'), 500: '#FF7A00', 400: '#FF9A3D' },
-        emerald: { ...ramp('#16893A', '#2FB84F', '#E3F8E8') },
-        amber: { ...ramp('#A86A00', '#FFC21A', '#FFF7D6') },
-        rose: { ...ramp('#D42A40', '#FF4D61', '#FFE6EA') },
-        orange: { ...ramp('#D85C00', '#FF8A1F', '#FFF0E0') },
-        sky: { ...ramp('#1666C5', '#2F9BFF', '#E2F0FF') },
-        violet: { ...ramp('#6A3FD9', '#8E5BFF', '#F0E9FF') },
-        teal: { ...ramp('#0F8A80', '#1FC2B2', '#DDF8F5') },
-        fuchsia: { ...ramp('#B3268F', '#E04BB5', '#FCE6F5') },
-        clay: '#FF7A00',
-        navy: '#1B2547',
-        night: '#141C3A',
-        gold: '#FFC21A',
-        parchment: '#EAF4FF',
-        sticky: '#FFF7D6',
+        indigo: { ...ramp('#FF6A5C', '#E8301F', '#3B0C0A'), 500: '#E8301F', 400: '#FF4A36' },
+        emerald: { ...ramp('#7FE38E', '#2FB84F', '#0E2614') },
+        amber: { ...ramp('#FFCF5C', '#FFB020', '#33240A') },
+        rose: { ...ramp('#FF7A86', '#FF3B4E', '#3A0A12') },
+        orange: { ...ramp('#FF8A4C', '#FF6A1F', '#3A160A') },
+        sky: { ...ramp('#8CCBFF', '#2F9BFF', '#0B1D30') },
+        violet: { ...ramp('#CDA8FF', '#8E5BFF', '#20123A') },
+        teal: { ...ramp('#6FE3D6', '#1FC2B2', '#0A2826') },
+        fuchsia: { ...ramp('#FF8AD8', '#E04BB5', '#33102A') },
+        clay: '#E8301F',
+        crimson: '#E8301F',
+        blood: '#7A0F0A',
+        navy: '#0B0303',
+        night: '#0B0303',
+        gold: '#FFC94D',
+        parchment: '#0B0303',
+        sticky: '#33240A',
       },
       boxShadow: {
-        paper: '0 4px 0 rgba(27,37,71,.12), 0 8px 18px rgba(27,37,71,.08)',
-        note: '0 6px 0 rgba(27,37,71,.14), 0 14px 28px rgba(27,37,71,.14)',
-        chunky: '0 5px 0 rgba(27,37,71,.22)',
+        paper: '0 0 0 1px rgba(232,48,31,.08), 0 10px 30px rgba(0,0,0,.45)',
+        note: '0 0 0 1px rgba(232,48,31,.25), 0 18px 40px rgba(0,0,0,.6)',
+        chunky: '3px 3px 0 #000',
+        glow: '0 0 18px rgba(232,48,31,.55)',
       },
     },
   },
