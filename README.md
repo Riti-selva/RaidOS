@@ -13,7 +13,7 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Dual-state reconciliation.** The *intended* step contract, the *journal*, and the *observed* simulator state are compared to reach one of 5 decisions.
 - **Session Continuity Manager.** Disconnect → stop actions → persist → wait → inspect the real session. Case 1 ACTIVE (resume the same battle), case 2 ENDED (record the verified result), case 3 UNKNOWN (pause for manual verification).
 - **Plan B (alternative moves).** Each action node has an *If this step fails* policy: pause, take a Plan B branch, or skip. A rejected deployment automatically searches for another base, and the loot threshold adapts during a dry spell. Plan B is only used when the failure provably changed nothing.
-- **Real-world Scenario Lab.** 14 situations real players face (Wi-Fi drop, switching to 4G, phone call killing the app, battery saver, server maintenance, logged in elsewhere, lag spike, pop-up offer, expired base, dry spell, power cut…). Each runs a deterministic experiment and returns a 4-panel comic-strip report.
+- **Safety Drills.** 14 situations real players face (Wi-Fi drop, switching to 4G, a phone call killing the app, battery saver, server maintenance, logged in elsewhere, lag spike, pop-up offer, expired base, dry spell, power cut…), run on a separate practice village, each with a comic-strip report.
 - **Autopilot.** Schedule sessions (now, at a time, every N minutes); RaidOS starts them by itself, one at a time.
 - **Server maintenance auto-wait.** Refused requests are retried with exponential back-off (WAIT decision) instead of stopping.
 - **Templates and run reports.** Ready-made workflows; per-run report with loot chart, automation value and recovery timeline.
@@ -21,9 +21,12 @@ RaidOS is a visual workflow automation platform for raid routines (*check army �
 - **Illustrated game screen and decision animation.** The simulator is drawn as a village, search, battle and results scene, and every recovery decision animates its three sources of truth.
 - **Workflow Fixate.** Every save is a new immutable version, and running executions stay pinned to the version they started with.
 - **Crash-safe persistence.** SQLite in WAL mode with `synchronous=FULL`, transactions around every journal update, and startup recovery after a restart.
-- **Six pages (Field Journal design).** Overview (with a guided demo and live architecture diagram), Workflows (React Flow builder, 12 node types, branches, repeat count, versions, Fixate & Run), Live Run (raid timeline, loot strip, journal with proofs), Recovery, Journal, Chaos Lab.
+- **Pages.** Home, Live Arena, Workflows (React Flow builder, 12 node types, templates, Plan B branches, versions, Fixate & Run), Real Game (Companion), Autopilot, Recovery, Safety Drills, Shield, Reports, Settings. Top toolbar: run controls, Drills, notifications, sound, settings.
 - **Live updates** over WebSockets after every step.
-- **Demo controls**, clearly labelled: *Disconnect during a battle*, crash & restart, popups, low loot, and the 3 session cases, so judges can trigger failures on purpose.
+- **Shield: what if RaidOS itself fails?** Database can't be written → safe mode "no journal, no action" with back-off probes; frozen or dead worker → watchdog replaces it; automatic journal backups + integrity check; WebSocket lost → polling fallback; backend unreachable → offline mode in the app.
+- **Real Game Companion.** You play a real game by hand (bots aren't allowed); RaidOS keeps the timestamped journal, times the battle and, after a real disconnect or crash, tells you the safe move ("battle probably still running, don't attack again").
+- **Real network mode.** The game can run as its own server process (`game_server`), so killing it mid-battle is a real failure.
+- **Settings** for speed, retry limits, Plan B limit, safety limits, sound, animations and drills, applied live and saved.
 - **Chaos Replay Lab.** 10 failure types (including deployment rejected and dry spell) plus the 3 session cases, deterministic replays, live injection, and a test report.
 - **Safety.** Raid limit, search limit, resource cap, retry/verify limits, emergency stop, and manual confirmation before spending (simulated) gems.
 
@@ -116,12 +119,12 @@ The backend tests cover normal execution, multiple raids, workflow version fixat
 
 See **[docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)**. Short version:
 
-1. Overview → **Quick Start** (the *Guided demo* card follows along)
+1. Toolbar → **Quick Start**
 2. Let 3 raids finish
-3. Live Run → Demo controls → **Disconnect during a battle**
+3. Live Arena → Drills → **Disconnect during a battle**
 4. Recovery → **Reconnect** → decision `RESUME` (same battle, no redeploy)
 5. Deployments = battles: nothing repeated
-6. Journal → **Journal** → **Recovery report**
+6. Reports → open the run
 
 Extra demos: the three cases on Recovery, **Crash & restart backend**, and **Run full chaos suite**.
 

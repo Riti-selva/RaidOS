@@ -7,6 +7,7 @@ import {
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
+import { usePrefs } from '../context/PrefsContext'
 import type { Workflow } from '../types'
 import { Badge, DemoBar, Empty, KV, PageHeader, Panel } from '../components/ui'
 import SimulatorPanel from '../components/SimulatorPanel'
@@ -19,6 +20,7 @@ import { timeOf } from '../utils/format'
 
 export default function LiveMonitor() {
   const { live, isActive, refresh } = useLive()
+  const { show_drills } = usePrefs()
   const toast = useToast()
   const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [wfId, setWfId] = useState<number | null>(null)
@@ -89,12 +91,12 @@ export default function LiveMonitor() {
 
       {!live ? <Empty>No run yet. Pick a workflow and press <b>Start</b>, or use <b>Quick Start</b> on the Overview.</Empty> : (
         <>
-          {/* Demo controls: failures are caused on purpose so judges can watch recovery.
+          {/* Drills: failures are caused on purpose so you can watch recovery.
               In a real deployment they happen by themselves and recovery is automatic. */}
           <div className="panel mb-4 px-4 pt-3"><Narrator live={live} size={70} /></div>
 
-          {isActive && (
-            <DemoBar>
+          {isActive && show_drills && (
+            <DemoBar note="Drills cause failures on purpose so you can watch RaidOS recover. Real failures are handled the same way, automatically.">
               <button className={armed ? 'btn-primary' : 'btn-warn'} disabled={busy || !live.simulator.network_up || status !== 'RUNNING'}
                 onClick={() => setArmed(a => !a)} title="Cuts the connection while a battle is running (now, or as soon as the next one starts)">
                 <Swords size={14} /> {armed ? 'Armed: waiting for a battle… (click to cancel)' : 'Disconnect during a battle'}

@@ -3,7 +3,7 @@
 import axios, { AxiosError } from 'axios'
 import type {
   ActionResult, ChaosTest, DashboardStats, ExecutionDetail, ExecutionSummary, Graph,
-  AdapterInfo, JournalStep, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
+  AdapterInfo, AppSettings, CompanionAdvice, CompanionSessionT, JournalStep, SystemHealth, RaidSession, RecoveryEvent, RunReport, Schedule, SimulatorSnapshot, Template, Workflow, WorkflowVersion,
 } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 30000 })
@@ -77,6 +77,26 @@ export const api = {
   toggleSchedule: (id: number) => http.post<Schedule>(`/autopilot/schedules/${id}/toggle`).then(r => r.data),
   runScheduleNow: (id: number) => http.post<Schedule>(`/autopilot/schedules/${id}/run-now`).then(r => r.data),
   deleteSchedule: (id: number) => http.delete(`/autopilot/schedules/${id}`),
+
+  // system health & failsafes
+  health: () => http.get<SystemHealth>('/system/health').then(r => r.data),
+  systemFault: (fault: string) => http.post<{ message: string }>('/system/fault', { fault }).then(r => r.data),
+  backupNow: () => http.post<{ ok: boolean; file?: string; detail?: string }>('/system/backup').then(r => r.data),
+  integrityCheck: () => http.post<{ ok: boolean; result: string }>('/system/integrity').then(r => r.data),
+
+  // settings
+  settings: () => http.get<AppSettings>('/settings').then(r => r.data),
+  saveSettings: (changes: Record<string, number | boolean>) => http.put<AppSettings>('/settings', changes).then(r => r.data),
+
+  // real game companion
+  companionSessions: () => http.get<CompanionSessionT[]>('/companion/sessions').then(r => r.data),
+  companionStart: (game: string, raids_planned: number, battle_minutes: number) =>
+    http.post<CompanionSessionT>('/companion/sessions', { game, raids_planned, battle_minutes }).then(r => r.data),
+  companionEvent: (id: string, kind: string, data: Record<string, number | string> = {}) =>
+    http.post<CompanionSessionT>(`/companion/sessions/${id}/events`, { kind, data }).then(r => r.data),
+  companionTrouble: (id: string, what: string) =>
+    http.post<{ advice: CompanionAdvice; session: CompanionSessionT }>(`/companion/sessions/${id}/trouble`, { what }).then(r => r.data),
+  companionEnd: (id: string) => http.post<CompanionSessionT>(`/companion/sessions/${id}/end`).then(r => r.data),
 
   // dashboard
   adapters: () => http.get<AdapterInfo[]>('/dashboard/adapters').then(r => r.data),

@@ -1,4 +1,4 @@
-// Scenario Lab: real-world failure scenarios with cartoon cards and a
+// Safety Drills: real-world failure scenarios with cartoon cards and a
 // comic-strip output built from the real (deterministic) test report.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, PlayCircle, XCircle, Zap } from 'lucide-react'
@@ -71,9 +71,9 @@ export default function ScenarioLab() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <MascotSays mood={running ? 'thinking' : passed === SCENARIOS.length ? 'celebrate' : 'happy'} size={74}>
-          <b className="font-display text-[17px] text-slate-100">Scenario Lab</b><br />
-          Real things that go wrong for real players. Pick one and I'll live through it on a fresh test village,
-          then show you exactly what I saw and decided.
+          <b className="font-display text-[19px] text-slate-100">🧪 Safety Drills</b><br />
+          Real things that go wrong for real players. Pick one and I'll live through it on a separate practice village
+          (your own village is never touched), then show you exactly what I saw and decided.
         </MascotSays>
         <div className="flex items-center gap-3">
           <div className="rounded-xl border border-ink-700 bg-ink-900 px-4 py-2 text-center shadow-paper">

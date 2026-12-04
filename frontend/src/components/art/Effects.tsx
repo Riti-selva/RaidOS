@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ExecutionDetail } from '../../types'
 import { compactNumber } from '../../utils/format'
+import { sfx } from '../../utils/sfx'
 
 const COLORS = ['#FF7A00', '#FFC21A', '#2FB84F', '#8E5BFF', '#2F9BFF', '#FFD23F']
 
@@ -28,6 +29,7 @@ export function useCelebrations(live: ExecutionDetail | null) {
       const r = ex.raid_results?.[ex.raid_results.length - 1]
       if (r) {
         setCoins(c => [...c, { id: now, text: `+${compactNumber(r.loot_gained.gold)} gold` }])
+        sfx.coin()
         if (r.victory) setBursts(b => [...b, { id: now, pieces: 26, big: false }])
       }
     }

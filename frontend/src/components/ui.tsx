@@ -138,7 +138,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function DemoBar({ children, note = 'Test tools: in a real deployment failures happen by themselves and RaidOS recovers automatically. These buttons cause them on purpose so you can watch.' }: { children: ReactNode; note?: string }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-amber-400/70 bg-amber-950 px-4 py-3">
-      <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-amber-400/70 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300"><FlaskConical size={12} /> Demo controls</span>
+      <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-amber-400/70 px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-300"><FlaskConical size={12} /> Drills</span>
       <div className="flex flex-wrap gap-2">{children}</div>
       <span className="basis-full text-[12px] text-amber-300/90">{note}</span>
     </div>

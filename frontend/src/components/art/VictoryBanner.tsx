@@ -5,6 +5,7 @@ import type { ExecutionDetail } from '../../types'
 import { compactNumber } from '../../utils/format'
 import { Confetti } from './Effects'
 import Mascot from './Mascot'
+import { sfx } from '../../utils/sfx'
 
 interface Shown { id: string; raids: number; total: number; stars: number; gold: number; recoveries: number }
 
@@ -20,6 +21,7 @@ export default function VictoryBanner({ live }: { live: ExecutionDetail | null }
     prev.current = { id: ex.id, status: ex.status }
     if (before && before.id === ex.id && before.status !== 'COMPLETED' && ex.status === 'COMPLETED') {
       const results = ex.raid_results ?? []
+      sfx.victory()
       setShown({
         id: ex.id, raids: ex.raids_completed, total: ex.total_raids, recoveries: ex.recovery_count,
         stars: results.reduce((a, r) => a + r.stars, 0),

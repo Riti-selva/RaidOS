@@ -118,3 +118,6 @@ h1, h2 { @apply font-display tracking-wide; }
   .raidy-bob, .confetti-piece, .coin-float, .coin-spin, .shake, .pop-in, .float-slow, .page-enter, .twinkle,
   .cloud, .sparkle, .banner-in, .ray-spin, .xp-fill, .pulse-ring { animation: none !important; }
 }
+
+/* Settings -> Animations off */
+.calm *, .calm *::before, .calm *::after { animation: none !important; transition: none !important; }

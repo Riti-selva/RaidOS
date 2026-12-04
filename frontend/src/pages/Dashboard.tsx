@@ -1,19 +1,17 @@
-// Command Center (home): hero, live run with Raidy narrating, stats, guided demo,
-// live architecture, recent runs and the game-adapter roadmap.
+// Home: greeting + quick actions, stats, the live run with Raidy narrating,
+// Shield summary, upcoming Autopilot sessions, latest alerts and recent runs.
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Network, Play, Plug, Sparkles } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { api, errorMessage } from '../services/api'
 import { useLive } from '../context/LiveContext'
 import { useToast } from '../context/ToastContext'
-import type { AdapterInfo, DashboardStats, ExecutionSummary, Workflow } from '../types'
+import type { DashboardStats, ExecutionSummary, Schedule, SystemHealth, Workflow } from '../types'
 import { Badge, CountUp, Empty, Panel, Progress } from '../components/ui'
-import ArchitectureDiagram from '../components/ArchitectureDiagram'
-import DemoChecklist from '../components/DemoChecklist'
 import GameScreen from '../components/GameScreen'
 import HeroScene from '../components/art/HeroScene'
 import Narrator from '../components/art/Narrator'
-import { dateTimeOf, percent } from '../utils/format'
+import { dateTimeOf, percent, timeOf } from '../utils/format'
 
 function Stat({ emoji, label, value, hint, tone = 'text-slate-100' }: { emoji: string; label: string; value: React.ReactNode; hint?: string; tone?: string }) {
   return (
@@ -22,19 +20,25 @@ function Stat({ emoji, label, value, hint, tone = 'text-slate-100' }: { emoji: s
       <div className="min-w-0">
         <div className="label">{label}</div>
         <div className={`font-display text-[28px] leading-tight tabular-nums ${tone}`}>{typeof value === 'number' ? <CountUp value={value} /> : value}</div>
-        {hint && <div className="truncate text-[11.5px] text-slate-500">{hint}</div>}
+        {hint && <div className="truncate text-[11.5px] font-semibold text-slate-500">{hint}</div>}
       </div>
     </div>
   )
+}
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 5 ? 'Late-night raiding' : h < 12 ? 'Good morning, chief' : h < 18 ? 'Good afternoon, chief' : 'Good evening, chief'
 }
 
 export default function Dashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [recent, setRecent] = useState<ExecutionSummary[]>([])
   const [workflows, setWorkflows] = useState<Workflow[]>([])
-  const [adapters, setAdapters] = useState<AdapterInfo[]>([])
+  const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [health, setHealth] = useState<SystemHealth | null>(null)
   const [error, setError] = useState('')
-  const { live, isActive, refresh, backendOnline, socket } = useLive()
+  const { live, isActive, refresh } = useLive()
   const toast = useToast()
   const navigate = useNavigate()
 
@@ -43,9 +47,10 @@ export default function Dashboard() {
       const [s, r, w] = await Promise.all([api.stats(), api.recent(), api.workflows()])
       setStats(s); setRecent(r); setWorkflows(w); setError('')
     } catch (e) { setError(errorMessage(e)) }
+    api.schedules().then(setSchedules).catch(() => {})
+    api.health().then(setHealth).catch(() => setHealth(null))
   }, [])
-  useEffect(() => { load(); const t = setInterval(load, 3000); return () => clearInterval(t) }, [load])
-  useEffect(() => { api.adapters().then(setAdapters).catch(() => {}) }, [])
+  useEffect(() => { load(); const t = setInterval(load, 3500); return () => clearInterval(t) }, [load])
 
   const sample = workflows.find(w => w.is_sample) ?? workflows[0]
   const quickStart = async () => {
@@ -57,122 +62,139 @@ export default function Dashboard() {
   }
 
   const ex = live?.execution
-  const minutesSaved = (stats?.total_raids ?? 0) * 4
+  const upcoming = schedules.filter(s => s.enabled && s.next_run_at).slice(0, 3)
+  const alerts = (live?.recovery_events ?? []).slice(0, 4)
+  const shieldOk = health?.overall === 'ok'
   return (
     <div className="space-y-5">
       {/* ---------- hero ---------- */}
-      <section className="relative h-[270px] overflow-hidden rounded-2xl border border-ink-700 shadow-paper">
+      <section className="relative h-[260px] overflow-hidden rounded-[26px] border-4 border-white shadow-note">
         <HeroScene />
         <div className="relative flex h-full flex-col justify-center gap-3 px-8">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-clay/40 bg-ink-900/90 px-3 py-1 text-[12px] font-semibold text-indigo-300">
-            <Sparkles size={13} /> Verified-state automation · simulator prototype
-          </span>
-          <h1 className="max-w-xl font-display text-[38px] font-bold leading-[1.05] text-slate-100">
-            Raids that <span className="text-clay">heal themselves</span>.
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border-2 border-white bg-white/90 px-3 py-1 text-[12px] font-black uppercase text-indigo-300">👋 {greeting()}</span>
+          <h1 className="max-w-xl font-display text-[44px] leading-[1.02] tracking-wide text-white [text-shadow:0_4px_0_#1B2547,0_0_24px_rgba(27,37,71,.35)]">
+            Raids that <span className="text-[#FFC21A]">heal themselves</span>.
           </h1>
-          <p className="max-w-lg text-[14.5px] leading-relaxed text-slate-300">
+          <p className="max-w-lg rounded-xl bg-white/85 px-3 py-1.5 text-[14px] font-bold leading-snug text-slate-300 backdrop-blur">
             Wi-Fi drops, crashes, lag, maintenance, expired bases: RaidOS writes every move down, proves it happened,
             and picks the safe next move. Nothing is ever done twice.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primary !px-4 !py-2 !text-[14px]" onClick={quickStart} disabled={isActive || !sample}>
-              <Play size={16} /> {isActive ? 'A run is in progress' : 'Quick Start · 10 raids'}
+            <button className="btn-primary !px-5 !py-2 !text-[15px]" onClick={quickStart} disabled={isActive || !sample}>
+              <Play size={17} /> {isActive ? 'Raid in progress' : 'Start 10 raids'}
             </button>
-            <Link to="/scenarios" className="btn-ghost !px-4 !py-2 !text-[14px]">🧪 Try a real-world failure</Link>
-            <Link to="/autopilot" className="btn-ghost !px-4 !py-2 !text-[14px]">🤖 Autopilot</Link>
+            <Link to="/companion" className="btn-ghost !px-4 !py-2 !text-[15px]">📱 Play a real game</Link>
+            <Link to="/autopilot" className="btn-ghost !px-4 !py-2 !text-[15px]">🤖 Schedule</Link>
           </div>
         </div>
       </section>
 
-      {error && <div className="rounded-lg border border-rose-400/40 bg-rose-900 px-4 py-3 text-sm text-rose-300">{error}</div>}
+      {error && <div className="rounded-2xl border-2 border-rose-400 bg-rose-900 px-4 py-3 font-bold text-rose-300">{error}</div>}
 
-      {/* ---------- stats ---------- */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat emoji="⚔️" label="Raids done" value={stats?.total_raids ?? '—'} hint={`${stats?.total_executions ?? 0} runs`} />
-        <Stat emoji="🏆" label="Victories" value={stats?.successful_raids ?? '—'} tone="text-emerald-300" hint={`${stats?.failed_raids ?? 0} lost`} />
-        <Stat emoji="🛟" label="Self-recoveries" value={stats?.recovery_count ?? '—'} tone="text-amber-300" hint="handled without a person" />
-        <Stat emoji="🧪" label="Scenarios passed" value={stats ? `${stats.chaos_tests_passed}/${stats.chaos_tests_total}` : '—'} tone="text-violet-300" hint="real-world failure tests" />
-        <Stat emoji="⏱️" label="Time saved" value={`${minutesSaved}m`} hint="≈ 4 min per raid by hand" />
-        <Stat emoji="🧩" label="Workflows" value={stats?.total_workflows ?? '—'} hint="versioned & pinned" />
+        <Stat emoji="⚔️" label="Raids done" value={stats?.total_raids ?? 0} hint={`${stats?.total_executions ?? 0} runs`} />
+        <Stat emoji="🏆" label="Victories" value={stats?.successful_raids ?? 0} tone="text-emerald-300" hint={`${stats?.failed_raids ?? 0} lost`} />
+        <Stat emoji="🛟" label="Self-rescues" value={stats?.recovery_count ?? 0} tone="text-amber-300" hint="fixed without you" />
+        <Stat emoji="🛡️" label="Repeated actions" value={0} tone="text-emerald-300" hint="never done twice" />
+        <Stat emoji="⏱️" label="Time saved" value={`${(stats?.total_raids ?? 0) * 4}m`} hint="≈ 4 min per raid" />
+        <Stat emoji="🧪" label="Drills passed" value={stats ? `${stats.chaos_tests_passed}/${stats.chaos_tests_total}` : '—'} tone="text-violet-300" hint="safety drills" />
       </div>
 
-      {/* ---------- current run ---------- */}
       <div className="grid gap-4 xl:grid-cols-5">
-        <Panel title="Right now" icon={<span>🎙️</span>} className="xl:col-span-3"
-          actions={ex && <Link to="/monitor" className="btn-ghost">Open Live Arena →</Link>}>
+        <Panel title="🎙️ Right now" className="xl:col-span-3"
+          actions={ex && <Link to="/monitor" className="btn-ghost !py-1">Open Live Arena →</Link>}>
           <Narrator live={isActive ? live : (ex?.status === 'COMPLETED' ? live : null)} size={78} />
           {ex && (
-            <div className="mt-3 rounded-xl border border-ink-700 bg-ink-950 p-3">
+            <div className="mt-3 rounded-2xl border-2 border-ink-700 bg-ink-850 p-3">
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                <span className="font-semibold text-slate-100">{ex.workflow_name}</span>
-                <Badge value={`v${ex.version_number}`} tone="violet" dot={false} raw />
+                <span className="font-display text-[16px] text-slate-100">{ex.workflow_name}</span>
                 <Badge value={ex.status} />
-                <span className="ml-auto font-mono text-[12px] text-slate-400">{ex.raids_completed}/{ex.total_raids} raids · {ex.recovery_count} recoveries</span>
+                <span className="ml-auto font-mono text-[12px] text-slate-400">{ex.raids_completed}/{ex.total_raids} raids · {ex.recovery_count} rescues</span>
               </div>
-              <div className="mt-2"><Progress value={percent(ex.raids_completed, ex.total_raids)} tone="bg-clay" /></div>
+              <div className="mt-2"><Progress value={percent(ex.raids_completed, ex.total_raids)} tone="bg-[#FF8A1F]" /></div>
             </div>
           )}
         </Panel>
         <div className="xl:col-span-2">
-          <div className="overflow-hidden rounded-2xl border border-ink-700 bg-[#1B2547] p-1.5 shadow-paper">
+          <div className="overflow-hidden rounded-[22px] border-4 border-navy bg-navy p-1 shadow-note">
             {stats && <GameScreen sim={live?.simulator ?? stats.simulator} />}
           </div>
         </div>
       </div>
 
-      <DemoChecklist live={live} stats={stats} />
-
-      <Panel title="System architecture" icon={<Network size={15} />} bodyClass="p-3"
-        actions={<span className="text-[11px] text-slate-500">live · red line = link down · outlined = busy · click a box</span>}>
-        <ArchitectureDiagram backendOnline={backendOnline} socketOpen={socket === 'open'}
-          simUp={(live?.simulator ?? stats?.simulator)?.network_up ?? true} status={isActive ? live?.execution.status : undefined} />
-      </Panel>
-
       <div className="grid gap-4 xl:grid-cols-3">
-        <Panel title="Recent runs" icon={<span>📜</span>} className="xl:col-span-2" bodyClass="p-0"
-          actions={<Link to="/history" className="btn-ghost">All reports</Link>}>
-          {recent.length === 0 ? <div className="p-4"><Empty>No runs yet. Press Quick Start above.</Empty></div> : (
-            <table className="w-full text-left text-[13px]">
-              <thead className="text-[11px] uppercase tracking-wider text-slate-500">
-                <tr className="border-b border-ink-700"><th className="px-4 py-2 font-medium">Run</th><th className="font-medium">Workflow</th><th className="font-medium">Raids</th><th className="font-medium">Recoveries</th><th className="font-medium">Started</th><th className="pr-4 font-medium">Status</th></tr>
-              </thead>
-              <tbody>
-                {recent.map(r => (
-                  <tr key={r.id} className="cursor-pointer border-b border-ink-800 last:border-0 hover:bg-ink-800" onClick={() => navigate(`/history?run=${r.id}`)}>
-                    <td className="px-4 py-2 font-mono text-[12px] text-slate-400">{r.id}</td>
-                    <td className="text-slate-200">{r.workflow_name} <span className="text-slate-500">v{r.version_number}</span></td>
-                    <td className="tabular-nums">{r.raids_completed}/{r.total_raids}</td>
-                    <td className="tabular-nums">{r.recovery_count}</td>
-                    <td className="text-slate-500">{dateTimeOf(r.started_at)}</td>
-                    <td className="pr-4"><Badge value={r.status} /></td>
-                  </tr>
+        <Panel title="🛡️ Shield" actions={<Link to="/shield" className="btn-ghost !py-1">Details</Link>}>
+          {!health ? <Empty>Checking every part of RaidOS…</Empty> : (
+            <>
+              <div className={`flex items-center gap-3 rounded-2xl border-2 p-3 ${shieldOk ? 'border-emerald-400 bg-emerald-900' : 'border-amber-400 bg-amber-900'}`}>
+                <span className="text-[34px]">{shieldOk ? '🛡️' : '⚠️'}</span>
+                <div>
+                  <div className="font-display text-[18px] text-slate-100">{shieldOk ? 'Fully protected' : health.overall === 'down' ? 'A failsafe is active' : 'Needs attention'}</div>
+                  <div className="text-[12px] font-bold text-slate-400">Every part has a backup plan if it fails.</div>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {health.components.map(c => (
+                  <span key={c.key} title={`${c.name}: ${c.detail}`} className={`flex items-center gap-1 rounded-full border-2 px-2 py-0.5 text-[12px] font-bold ${c.status === 'ok' ? 'border-emerald-400/60 bg-emerald-900 text-emerald-300' : c.status === 'degraded' ? 'border-amber-400 bg-amber-900 text-amber-300' : 'border-rose-400 bg-rose-900 text-rose-300'}`}>
+                    {c.emoji} {c.name}
+                  </span>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </>
           )}
         </Panel>
 
-        <Panel title="Plug in a real game" icon={<Plug size={15} />}>
-          <p className="text-[12.5px] leading-relaxed text-slate-400">
-            The engine only needs five calls from a game: <b className="text-slate-200">observe, perform, find evidence, session status, time</b>.
-            Swap the adapter and the journal, recovery, Plan B and Autopilot all keep working.
-          </p>
-          <ul className="mt-3 space-y-2">
-            {adapters.map(a => (
-              <li key={a.key} className="flex items-start gap-2.5 rounded-lg border border-ink-700 bg-ink-950 p-2.5">
-                <span className="text-[20px]">{a.key === 'simulator' ? '🎮' : '👁️'}</span>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">{a.name}
-                    <Badge value={a.status.toUpperCase()} tone={a.status === 'active' ? 'green' : 'orange'} dot={false} />
+        <Panel title="🤖 Up next" actions={<Link to="/autopilot" className="btn-ghost !py-1">Autopilot</Link>}>
+          {upcoming.length === 0 ? <Empty>No sessions scheduled. Let Autopilot raid for you while you're away.</Empty> : (
+            <ul className="space-y-2">
+              {upcoming.map(s => (
+                <li key={s.id} className="flex items-center gap-3 rounded-2xl border-2 border-ink-700 bg-ink-850 px-3 py-2">
+                  <span className="text-[22px]">🗓️</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-extrabold text-slate-200">{s.name}</div>
+                    <div className="text-[12px] font-semibold text-slate-500">{s.workflow_name} · {s.sessions_done}/{s.sessions_total} sessions</div>
                   </div>
-                  <p className="text-[11.5px] leading-snug text-slate-500">{a.detail}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[11px] text-slate-500">Only for games whose terms allow automation. Never Clash of Clans.</p>
+                  <span className="rounded-full bg-sky-900 px-2 py-0.5 font-mono text-[11.5px] text-sky-300">{timeOf(s.next_run_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="🔔 Latest rescues" actions={<Link to="/sessions" className="btn-ghost !py-1">Recovery</Link>}>
+          {alerts.length === 0 ? <Empty>Nothing went wrong in the current run. 🎉</Empty> : (
+            <ul className="space-y-2">
+              {alerts.map(a => (
+                <li key={a.id} className="rounded-2xl border-2 border-ink-700 bg-ink-850 px-3 py-2">
+                  <div className="flex items-center gap-2"><Badge value={a.decision} /><span className="font-mono text-[11px] text-slate-500">{timeOf(a.created_at)}</span></div>
+                  <p className="mt-1 line-clamp-2 text-[12.5px] font-semibold leading-snug text-slate-300">{a.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
       </div>
+
+      <Panel title="📜 Recent runs" bodyClass="p-0" actions={<Link to="/history" className="btn-ghost !py-1">All reports</Link>}>
+        {recent.length === 0 ? <div className="p-4"><Empty>No runs yet. Press Start 10 raids above.</Empty></div> : (
+          <table className="w-full text-left text-[13px]">
+            <thead className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+              <tr className="border-b-2 border-ink-800"><th className="px-4 py-2">Workflow</th><th>Raids</th><th>Rescues</th><th>Started</th><th className="pr-4">Status</th></tr>
+            </thead>
+            <tbody>
+              {recent.map(r => (
+                <tr key={r.id} className="cursor-pointer border-b-2 border-ink-800 font-semibold last:border-0 hover:bg-ink-800" onClick={() => navigate(`/history?run=${r.id}`)}>
+                  <td className="px-4 py-2 text-slate-200">{r.workflow_name} <span className="text-slate-500">v{r.version_number}</span></td>
+                  <td className="tabular-nums">{r.raids_completed}/{r.total_raids}</td>
+                  <td className="tabular-nums">{r.recovery_count}</td>
+                  <td className="text-slate-500">{dateTimeOf(r.started_at)}</td>
+                  <td className="pr-4"><Badge value={r.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     </div>
   )
 }

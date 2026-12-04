@@ -299,3 +299,27 @@ export interface RunReport {
 }
 
 export interface AdapterInfo { key: string; name: string; status: string; detail: string }
+
+export interface HealthComponent { key: string; name: string; emoji: string; status: 'ok' | 'degraded' | 'down'; detail: string; fallback: string; metrics: Record<string, unknown> }
+export interface SystemHealth {
+  overall: 'ok' | 'degraded' | 'down'
+  components: HealthComponent[]
+  events: { ts: string; component: string; message: string; level: string }[]
+  faults: { db_down: boolean }
+  backups: { file: string; size_kb: number; created: string }[]
+}
+
+export interface SettingSpec { key: string; kind: 'int' | 'bool'; min: number | null; max: number | null; group: string; label: string; help: string }
+export interface AppSettings { values: Record<string, number | boolean>; spec: SettingSpec[] }
+
+export interface CompanionEventT { id: number; kind: string; label: string; data: Record<string, number | string>; created_at: string }
+export interface CompanionState {
+  phase: string | null; phase_label: string; phase_at: string | null; raid: number; raids_done: number
+  next_step: string; next_hint: string; battle_seconds_left: number | null; stars: number
+  loot: { gold: number; elixir: number; dark_elixir: number }
+}
+export interface CompanionSessionT {
+  id: string; game: string; raids_planned: number; battle_minutes: number; status: string
+  created_at: string; ended_at: string | null; state: CompanionState; events: CompanionEventT[]
+}
+export interface CompanionAdvice { decision: string; emoji: string; title: string; advice: string[]; do_not: string; phase: string | null; seconds_left: number | null }
