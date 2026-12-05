@@ -66,30 +66,6 @@ const KNIGHT_SWORD: [number, number, string][] = [
   [15, 13, 'w'], [16, 13, 'w'], [16, 14, 'm'], [17, 15, 'm'], [18, 16, 'm'], [19, 17, 'm'], [20, 18, 'm'], [21, 19, 'm'], [22, 20, 'k'],
 ]
 
-const DRAGON_PAL: Palette = {
-  k: '#120505', r: '#D8341F', R: '#7A1610', o: '#FF7A1F', y: '#FFC94D', w: '#F0E6DC', e: '#FFE14D',
-}
-const DRAGON = [
-  'kk.............w...w',
-  'krk...........kwk.kwk',
-  'krrk..........krrrrrk',
-  'krorrk.......krrrrrrrk',
-  'kroorrk.....krrkeerrrrk',
-  'krooorrk....krrrrrrrrrrkk',
-  'krroooorrk..kRrrrrrrrrrrk',
-  '.kroooooorrkkRRrrryyykkk',
-  '.krrooooooorrrRRrryyk',
-  '..krrroooorrrrrRryyk',
-  '...kkrrrorrrrrrrryyk',
-  '......krrrrrrrrryyyk',
-  '....kkrrrrrrrrrryyyk',
-  '..kkrrrkrrrrrrrryyk',
-  '.krrRk.krRrrrRrrrk',
-  'krRRk..krRk.krRrk',
-  'kRRk...kRk...kRk',
-  'kkk...kwkwk.kwkwk',
-]
-
 const GOBLIN_PAL: Palette = {
   k: '#120505', n: '#9A5226', N: '#5A2E14', g: '#62C23D', G: '#2F7A22', y: '#FFD23F', e: '#FF3B2F', t: '#F4EEE8', c: '#6B4A2E',
 }
@@ -121,12 +97,6 @@ const GOBLIN = [
 export const PixelKnight = memo(({ px = 6, className }: { px?: number; className?: string }) =>
   <Sprite rows={KNIGHT} palette={KNIGHT_PAL} extra={KNIGHT_SWORD} px={px} className={className} title="Pixel knight"
     parts={[{ test: (_x, _y, _c, isExtra) => isExtra, className: 'idle-sword', origin: '15.5px 13.5px' }]} />)
-export const PixelDragon = memo(({ px = 6, className }: { px?: number; className?: string }) =>
-  <Sprite rows={DRAGON} palette={DRAGON_PAL} px={px} className={className} title="Pixel dragon"
-    parts={[
-      { test: (x, y) => x <= 10 && y <= 10, className: 'idle-wing', origin: '10px 9px' },
-      { test: (_x, _y, c) => c === 'e', className: 'idle-blink', origin: '15px 4.5px' },
-    ]} />)
 export const PixelGoblin = memo(({ px = 6, className }: { px?: number; className?: string }) =>
   <Sprite rows={GOBLIN} palette={GOBLIN_PAL} px={px} className={className} title="Pixel goblin"
     parts={[{ test: (_x, _y, c) => c === 'e', className: 'idle-blink', origin: '9px 8.5px' }]} />)

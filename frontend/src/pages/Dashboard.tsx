@@ -13,7 +13,8 @@ import { Badge, CountUp, Empty, Panel, Progress } from '../components/ui'
 import GameScreen from '../components/GameScreen'
 import { HudFrame } from '../components/art/Hud'
 import { narrate } from '../components/art/Narrator'
-import { PixelDragon, PixelGoblin, PixelKnight } from '../components/art/PixelArt'
+import { PixelGoblin, PixelKnight } from '../components/art/PixelArt'
+import { Dragon, dragonPose } from '../components/art/Dragon'
 import { FrameDraw, Typewriter } from '../components/art/Motion'
 import { compactNumber, dateTimeOf, percent, timeOf } from '../utils/format'
 
@@ -130,7 +131,7 @@ export default function Dashboard() {
       {/* ---------- slide 2: dragon + framed text box ---------- */}
       <Slide n={2} title="Right now" active={1}>
         <div className="grid items-center gap-4 p-6 md:grid-cols-[auto_1fr]">
-          <div className="hidden md:block"><div className="float-slow"><PixelDragon px={9} /></div></div>
+          <div className="hidden md:block"><div className="float-slow"><Dragon pose={dragonPose(live, isActive)} height={230} /></div></div>
           <div className="relative">
             <h2 className="mb-3 inline-block font-brush text-[26px] font-normal text-slate-100">Right now</h2>
             <div className="panel p-5">

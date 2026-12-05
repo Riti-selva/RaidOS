@@ -1,0 +1,415 @@
+<title>RaidOS Judges' Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column with a sticky chapter bar; RaidOS's own crimson-on-black look (single dark theme by choice) */
+:root {
+  --bg: #0B0607; --panel: #140A0C; --line: #3A1C20; --fg: #F1E9EA; --muted: #A99496;
+  --accent: #E8301F; --accent-soft: #3A1210; --ok: #6FDC8C; --warn: #FFC14A;
+  --display: "Rubik Wet Paint", Impact, "Arial Black", sans-serif;
+  --body: Inter, system-ui, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--bg); color: var(--fg); font: 15.5px/1.6 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--fg); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.hero { border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 20% 0%, #2A0D0B 0%, transparent 60%), var(--bg);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 40px); padding-bottom: 32px; }
+.eyebrow { font: 600 11.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--warn); }
+h1 { font: 400 clamp(44px, 9vw, 76px)/1 var(--display); margin: 14px 0 10px; letter-spacing: .02em; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--accent); }
+.lede { max-width: 64ch; color: var(--muted); font-size: 17px; margin: 0; }
+.pitch { margin-top: 22px; border-left: 3px solid var(--accent); padding: 12px 16px; background: var(--panel); max-width: 70ch; font-size: 16.5px; }
+.pitch b { color: var(--fg); }
+
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(11,6,7,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+nav.toc .wrap { display: flex; gap: 6px; overflow-x: auto; padding-block: 10px; scrollbar-width: none; }
+nav.toc a { flex: none; font: 600 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); text-decoration: none; padding: 7px 10px; border: 1px solid var(--line); }
+nav.toc a:hover { color: var(--fg); border-color: var(--accent); }
+
+section { padding-block: 44px 8px; }
+h2 { font: 400 clamp(30px, 5vw, 40px)/1.1 var(--display); margin: 0 0 6px; letter-spacing: .02em; text-wrap: balance; }
+h2 small { display: block; font: 600 12px/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+h3 { font: 700 17px/1.3 var(--body); margin: 26px 0 8px; }
+p { max-width: 70ch; }
+.muted { color: var(--muted); }
+code, .k { font: 500 13px var(--mono); background: var(--accent-soft); border: 1px solid var(--line); padding: 1px 6px; color: #FFD9D4; white-space: nowrap; }
+pre.cmd { font: 13.5px/1.6 var(--mono); background: #000; border: 1px solid var(--line); padding: 12px 14px; overflow-x: auto; margin: 8px 0; }
+.ui { font-weight: 700; color: #fff; background: #2A1214; border: 1px solid #5A2A2E; padding: 0 6px; white-space: nowrap; }
+
+ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; max-width: 76ch; }
+ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; }
+ol.steps > li::before { content: counter(s); font: 700 13px/26px var(--mono); text-align: center; height: 26px; background: var(--accent); color: #fff; }
+ol.steps > li > div { min-width: 0; }
+.say { display: block; margin-top: 4px; color: var(--warn); font-style: italic; }
+.say::before { content: "Say: "; font-style: normal; font-weight: 700; }
+
+.beats { display: grid; gap: 14px; }
+.beat { border: 1px solid var(--line); background: var(--panel); padding: 16px 18px; }
+.beat header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.beat h3 { margin: 0; }
+.time { font: 600 12px var(--mono); color: var(--warn); }
+
+.pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.page { border: 1px solid var(--line); background: var(--panel); padding: 16px; min-width: 0; }
+.page h3 { margin: 0 0 2px; display: flex; gap: 10px; align-items: baseline; }
+.page h3 span { font: 600 11px var(--mono); color: var(--accent); }
+.page dl { margin: 8px 0 0; display: grid; gap: 6px; }
+.page dt { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.page dd { margin: 0 0 4px; font-size: 14.5px; }
+
+.table { overflow-x: auto; border: 1px solid var(--line); margin: 10px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); background: #0F0809; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+.pill { font: 700 11.5px var(--mono); padding: 2px 7px; border: 1px solid; white-space: nowrap; }
+.p-ok { color: var(--ok); border-color: #2E6B40; } .p-warn { color: var(--warn); border-color: #6B5320; } .p-bad { color: #FF7A6C; border-color: #6B2A24; } .p-info { color: #9CC8FF; border-color: #2E4A6B; }
+
+.diagram { background: #0F0809; border: 1px solid var(--line); padding: 14px; overflow-x: auto; margin: 10px 0; }
+.qa { display: grid; gap: 10px; }
+details { border: 1px solid var(--line); background: var(--panel); padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 700; }
+details p { margin: 8px 0 2px; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.box { border: 1px solid var(--line); padding: 14px 16px; background: var(--panel); min-width: 0; }
+.box h3 { margin-top: 0; }
+ul.tight { padding-left: 18px; margin: 6px 0; } ul.tight li { margin: 3px 0; }
+footer { border-top: 1px solid var(--line); margin-top: 48px; padding-block: 24px 40px; color: var(--muted); font-size: 13.5px; }
+</style>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Hackathon presentation · vision.x</div>
+    <h1>RaidOS <em>Judges'</em> Guide</h1>
+    <p class="lede">Everything you need on stage: setup, a timed demo script, every page and button, the workflows, the technology, how it is built, and the questions judges are likely to ask.</p>
+    <div class="pitch"><b>Open with this:</b> "Automation tools usually retry a step when something goes wrong. In a game that can mean attacking twice or spending twice. RaidOS writes down every move before it makes it, proves it happened, and after any crash it checks the evidence against what the game actually shows before acting again. A verified action is never done twice."</div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Chapters">
+  <div class="wrap">
+    <a href="#setup">Setup</a><a href="#script">Demo script</a><a href="#pages">Every page</a><a href="#workflow">Workflows</a>
+    <a href="#decisions">Decisions</a><a href="#drills">Failure drills</a><a href="#tech">Technology</a><a href="#inside">How it works</a>
+    <a href="#qa">Judges' Q&amp;A</a><a href="#limits">Limits</a><a href="#rescue">If it breaks</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<section id="setup">
+  <h2><small>Before you walk up</small>Setup checklist</h2>
+  <p>You need two terminals. Keep both open for the whole presentation; closing one stops that part of the app.</p>
+  <h3>Terminal 1: backend (the engine, port 8000)</h3>
+  <pre class="cmd">cd C:\Users\Sindhukrish\OneDrive\Desktop\vision.x\raidos\backend
+.\.venv\Scripts\python -m uvicorn app.main:app --port 8000</pre>
+  <h3>Terminal 2: frontend (the dashboard, port 5173)</h3>
+  <pre class="cmd">cd C:\Users\Sindhukrish\OneDrive\Desktop\vision.x\raidos\frontend
+npm run dev</pre>
+  <ol class="steps">
+    <li><div>Open <code>http://localhost:5173</code> in Chrome, full screen (F11). Zoom to 90% if the menu does not fit.</div></li>
+    <li><div>The arcade boot screen checks the journal, game server and failsafes. Wait for <span class="ui">READY</span>, then click <span class="ui">Enter the village →</span>. This also turns the sound on.</div></li>
+    <li><div>For a clean start with empty history: stop the backend, delete <code>backend\raidos.db*</code> and <code>backend\simulator.db*</code>, start it again. The sample workflow is recreated automatically.</div></li>
+    <li><div>Check that the bottom-right corner says <span class="ui">ONLINE</span>. If it says offline, the backend terminal is not running.</div></li>
+    <li><div>Want to show the boot screen again? Open a new tab. It shows once per tab.</div></li>
+  </ol>
+</section>
+
+<section id="script">
+  <h2><small>About 7 minutes</small>Demo script</h2>
+  <p class="muted">Each beat says what to click and what to say. The Drills cause failures on purpose so judges can watch; real failures go through the exact same code.</p>
+  <div class="beats">
+    <article class="beat">
+      <header><h3>1 · The idea and the village</h3><span class="time">0:00 – 0:45</span></header>
+      <ol class="steps">
+        <li><div>On <span class="ui">Home</span>, point at the RAIDOS title and the first slide.<span class="say">RaidOS automates a repetitive game routine, and its real job is to survive failures without ever repeating an action.</span></div></li>
+        <li><div>Scroll to the <span class="ui">VILLAGE CAM</span>. Point at the town hall, army camp and the dragon asleep in the "Right now" slide.<span class="say">This is our own mock game. We never touch a real game account; real games forbid bots.</span></div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>2 · A normal run</h3><span class="time">0:45 – 2:00</span></header>
+      <ol class="steps">
+        <li><div>Click <span class="ui">Quick start</span> in the bottom bar. You land on the <span class="ui">Arena</span>.</div></li>
+        <li><div>Watch the village: clouds sweep while it searches, troops march, buildings turn to rubble, a Victory card with stars. The dragon on Home switches to flying, then breathing fire.</div></li>
+        <li><div>Click any row in the journal to open its proof: action, precondition, expected result, verification rule, idempotency key and evidence.<span class="say">A step only counts when it is VERIFIED with evidence from the game. Writing the intent down comes first, then the action.</span></div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>3 · Internet drops mid-battle</h3><span class="time">2:00 – 3:15</span></header>
+      <ol class="steps">
+        <li><div>Wait until a battle is running. Bottom bar <span class="ui">Drills</span> → <span class="ui">Wi-Fi drops</span>. The screen shows "Connection lost", an alarm plays.<span class="say">RaidOS stops sending actions immediately and saves its journal.</span></div></li>
+        <li><div>Go to <span class="ui">Recovery</span> and click <span class="ui">Reconnect</span>. The decision animation compares Intended → Journal → Game and lands on <span class="pill p-ok">RESUME</span>.<span class="say">The battle was still running on the server, so it rejoins the same battle. It does not deploy troops a second time.</span></div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>4 · The crash that matters most</h3><span class="time">3:15 – 4:15</span></header>
+      <ol class="steps">
+        <li><div><span class="ui">Drills</span> → <span class="ui">Game app crashes after a tap</span>. The screen shows the cracked phone.<span class="say">The worst moment: the app died right after troops were sent. Did the tap arrive? A normal bot would guess and tap again.</span></div></li>
+        <li><div>RaidOS shows <span class="pill p-info">RESTART</span>, then <span class="pill p-ok">COMPLETE</span>.<span class="say">It restarted the app, found proof in the game that the deploy happened, and marked it done without sending it again.</span></div></li>
+        <li><div>Optional, very convincing: close the backend terminal during a battle, start it again. The run continues and the report shows 0 repeated actions.</div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>5 · What if RaidOS itself fails?</h3><span class="time">4:15 – 5:15</span></header>
+      <ol class="steps">
+        <li><div>Open <span class="ui">Shield</span>. Every part of RaidOS is listed with its alternative move.</div></li>
+        <li><div>With a run active, click <span class="ui">Database outage → safe mode</span>, then <span class="ui">Bring the database back</span>.<span class="say">No journal, no action. If RaidOS cannot write down what it is about to do, it does not do it.</span></div></li>
+        <li><div>Click <span class="ui">Kill the worker → watchdog</span>. A new worker takes over within seconds, and the old one is fenced out so it can never act again.</div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>6 · You stay in control</h3><span class="time">5:15 – 6:00</span></header>
+      <ol class="steps">
+        <li><div>In the <span class="ui">Arena</span>, open <span class="ui">Live changes</span> and raise the loot target while the run continues.<span class="say">Changes apply to this run only. Saved workflow versions are never edited.</span></div></li>
+        <li><div>Mention <span class="ui">Your call</span>: when RaidOS is unsure it pauses and asks a person: it happened / it did not happen / roll back / cancel.</div></li>
+      </ol>
+    </article>
+    <article class="beat">
+      <header><h3>7 · Proof and the finish</h3><span class="time">6:00 – 7:00</span></header>
+      <ol class="steps">
+        <li><div><span class="ui">Drills</span> page → <span class="ui">Run every scenario</span>: 16 failure scenarios, each with a pass result and a comic-strip report.</div></li>
+        <li><div><span class="ui">Reports</span> → <span class="ui">Run report</span> (repeated actions: 0), <span class="ui">Replay</span> with checkpoints, <span class="ui">Analytics</span> (recovery score), <span class="ui">Audit log</span>.<span class="say">76 automated backend tests, 16 chaos scenarios, and a real hard kill of the backend mid-battle finished 10 of 10 raids with zero repeated actions.</span></div></li>
+      </ol>
+    </article>
+  </div>
+</section>
+
+<section id="pages">
+  <h2><small>10 pages and the bottom bar</small>Every page, explained</h2>
+  <p class="muted">The menu runs left to right in this order. The counter in the corner (01/10 … 10/10) shows which page you are on.</p>
+  <div class="pages">
+    <div class="page"><h3><span>01</span>Home</h3><dl>
+      <dt>Shows</dt><dd>Three slides: what RaidOS is, "Right now" with the dragon reacting to the run, and "Done today". Then stats, the village camera with resources, recent runs, the Shield summary.</dd>
+      <dt>Operate</dt><dd><span class="ui">Start 10 raids</span>, <span class="ui">Build a workflow</span>, <span class="ui">Play a real game</span>.</dd>
+      <dt>Say</dt><dd>"One screen to see if the automation is healthy."</dd></dl></div>
+    <div class="page"><h3><span>02</span>Arena</h3><dl>
+      <dt>Shows</dt><dd>The live run: game screen, raid timeline, journal with proof for every step, recovery events, logs. Updates after every step over a WebSocket.</dd>
+      <dt>Operate</dt><dd><span class="ui">Start</span>, <span class="ui">Pause</span>, <span class="ui">Resume</span>, <span class="ui">Stop</span>; drill buttons; <span class="ui">Reconnect now</span>; <span class="ui">Live changes</span>; <span class="ui">Your call</span> when paused; confirm a simulated gem purchase.</dd>
+      <dt>Say</dt><dd>"Every row here is a promise with proof attached."</dd></dl></div>
+    <div class="page"><h3><span>03</span>Workflows</h3><dl>
+      <dt>Shows</dt><dd>Drag-and-drop builder (React Flow) with 12 node types, templates, Plan B branches and the version history.</dd>
+      <dt>Operate</dt><dd>Drag nodes from the palette, connect them, set each node's options and its "If this step fails" rule, then <span class="ui">Fixate &amp; Run</span>.</dd>
+      <dt>Say</dt><dd>"Every save is a new version that can never change, so a running job is never surprised."</dd></dl></div>
+    <div class="page"><h3><span>04</span>Real game</h3><dl>
+      <dt>Shows</dt><dd>A companion for playing a real game by hand. RaidOS keeps the timestamped journal and times the battle.</dd>
+      <dt>Operate</dt><dd><span class="ui">Start playing</span>, then tap the phase buttons (Army ready, Searching, Base found, Troops deployed, Battle result, Back home). If trouble hits: <span class="ui">Wi-Fi dropped</span>, <span class="ui">Game closed</span>, <span class="ui">Not sure</span>. <span class="ui">End session</span>.</dd>
+      <dt>Say</dt><dd>"Same recovery logic, applied to a human player: it tells you the safe move, like don't attack again."</dd></dl></div>
+    <div class="page"><h3><span>05</span>Autopilot</h3><dl>
+      <dt>Shows</dt><dd>Scheduled sessions: now, at a set time, or every N minutes. One run at a time.</dd>
+      <dt>Operate</dt><dd>Fill the form and click <span class="ui">Schedule it</span>. Each schedule has <span class="ui">Run now</span>, pause/resume and delete.</dd>
+      <dt>Say</dt><dd>"Set it and walk away; it starts by itself and still recovers by itself."</dd></dl></div>
+    <div class="page"><h3><span>06</span>Recovery</h3><dl>
+      <dt>Shows</dt><dd>Battle sessions and the Session Continuity Manager: the three cases (still running, ended while offline, unknown) and "How RaidOS decided".</dd>
+      <dt>Operate</dt><dd>Disconnect, set what the server will report, then <span class="ui">Reconnect</span>. When asked: <span class="ui">Battle is still running</span> or <span class="ui">Battle has ended</span>. "Try it yourself" runs each case.</dd>
+      <dt>Say</dt><dd>"Recovering a live battle, not just a task."</dd></dl></div>
+    <div class="page"><h3><span>07</span>Drills</h3><dl>
+      <dt>Shows</dt><dd>16 real-world failure scenarios on a separate practice village, with comic-strip reports.</dd>
+      <dt>Operate</dt><dd>Run one, <span class="ui">Run every scenario</span>, or <span class="ui">Build your own drill</span>: pick the failure, raid count, which raid it strikes, seed and intensity.</dd>
+      <dt>Say</dt><dd>"Same settings, same result, every time, so a judge can repeat it."</dd></dl></div>
+    <div class="page"><h3><span>08</span>Shield</h3><dl>
+      <dt>Shows</dt><dd>Health of every part of RaidOS (API, journal database, workers, backups, game link, live updates, Autopilot) and its alternative move.</dd>
+      <dt>Operate</dt><dd><span class="ui">Database outage</span> / <span class="ui">Bring the database back</span>, <span class="ui">Kill the worker</span>, <span class="ui">Freeze the worker</span>, <span class="ui">Game app freeze</span>, <span class="ui">Crash &amp; restart the backend</span>, <span class="ui">Back up journal now</span>, <span class="ui">Check journal integrity</span>.</dd>
+      <dt>Say</dt><dd>"The automation protects itself, not only the game."</dd></dl></div>
+    <div class="page"><h3><span>09</span>Reports</h3><dl>
+      <dt>Shows</dt><dd>Tabs: <span class="ui">Run report</span> (loot chart, automation value, fixed automatically vs needed a person, steps proven), <span class="ui">Replay</span> (step by step with checkpoints), <span class="ui">Compare</span> runs, <span class="ui">Analytics</span> (recovery score, recovery time, duplicates prevented), <span class="ui">Audit log</span>.</dd>
+      <dt>Say</dt><dd>"Every decision is explainable after the fact."</dd></dl></div>
+    <div class="page"><h3><span>10</span>Settings</h3><dl>
+      <dt>Shows</dt><dd>Speed, retry and verify limits, Plan B limit, safety limits (raids, searches, spending), run timeout, sound, animations, drill buttons, game connection.</dd>
+      <dt>Operate</dt><dd>Change a value; it applies live and is saved.</dd>
+      <dt>Say</dt><dd>"Every safety limit is visible and adjustable."</dd></dl></div>
+    <div class="page"><h3><span>BAR</span>Bottom toolbar</h3><dl>
+      <dt>Shows</dt><dd>On every page.</dd>
+      <dt>Operate</dt><dd><span class="ui">Quick start</span>; pause / resume / stop; <span class="ui">Drills</span> menu (10 quick failures during a run); notifications bell; sound; settings; <span class="ui">Stop all</span> (emergency stop); ONLINE status.</dd>
+      <dt>Say</dt><dd>"One red button stops everything, instantly."</dd></dl></div>
+  </div>
+</section>
+
+<section id="workflow">
+  <h2><small>The routine RaidOS automates</small>Workflows</h2>
+  <p>The sample workflow, <b>10-Raid Farming Routine</b>, runs this loop ten times:</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  S([Start]) --> A[Check Army] --> B[Search Match] --> C[Check Loot] --> D{Loot ≥ 800K?}
+  D -- TRUE --> E[Execute Deployment] --> F[Record Result] --> G[Return Home] --> H[Retrain Army] --> I[Manage Resources] --> R{Repeat ×10}
+  D -- FALSE --> B
+  E -. base expired: Plan B .-> B
+  R -- next raid --> A
+  R -- done --> Z([End])
+</pre>
+  </div>
+  <h3>Node types (12)</h3>
+  <div class="table"><table>
+    <thead><tr><th>Node</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Start / End</td><td>Entry and exit of the workflow.</td></tr>
+      <tr><td>Check Army</td><td>Observes if the army is ready; trains only if it is not.</td></tr>
+      <tr><td>Search Match</td><td>Finds a new opponent base.</td></tr>
+      <tr><td>Check Loot</td><td>Reads the loot of the base on screen.</td></tr>
+      <tr><td>Condition</td><td>Branches TRUE / FALSE on loot. Can adapt: after 4 searches it lowers the bar 5% at a time, never below the floor.</td></tr>
+      <tr><td>Execute Deployment</td><td>Sends the troops and starts the battle. Sensitive: never repeated.</td></tr>
+      <tr><td>Record Result</td><td>Waits for the battle to end and records the verified result.</td></tr>
+      <tr><td>Return Home / Retrain Army</td><td>Back to the village and train for the next raid.</td></tr>
+      <tr><td>Manage Resources</td><td>Spends simulated resources on upgrades. Gems need manual confirmation.</td></tr>
+      <tr><td>Repeat</td><td>Loops until the raid count is reached.</td></tr>
+    </tbody>
+  </table></div>
+  <h3>How to build and run your own</h3>
+  <ol class="steps">
+    <li><div>Open <span class="ui">Workflows</span>, start from a template or a blank canvas.</div></li>
+    <li><div>Drag nodes in and connect them. Click a node to set its options (loot target, strategy, raid count, spending).</div></li>
+    <li><div>Set each action's <b>If this step fails</b> rule: pause, take a Plan B branch, or skip.</div></li>
+    <li><div>Click <span class="ui">Fixate &amp; Run</span>. This saves a new immutable version and starts a run pinned to it. Edit the workflow later and the running job keeps its version.</div></li>
+  </ol>
+</section>
+
+<section id="decisions">
+  <h2><small>After any failure</small>The recovery decisions</h2>
+  <p>RaidOS compares three sources of truth: what the workflow meant to do, what the journal recorded, and what the game shows now. Then it picks exactly one of these, and stores the reason.</p>
+  <div class="table"><table>
+    <thead><tr><th>Decision</th><th>When</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-ok">RESUME</span></td><td>The session is still alive and nothing is in doubt.</td><td>Wi-Fi drops mid-battle; the battle is still running on reconnect.</td></tr>
+      <tr><td><span class="pill p-info">VERIFY</span></td><td>An action may have happened; look for evidence first.</td><td>The deploy reply timed out.</td></tr>
+      <tr><td><span class="pill p-warn">RETRY</span></td><td>Only when the game proves the action never arrived. Same idempotency key.</td><td>Worker died just before sending the deploy.</td></tr>
+      <tr><td><span class="pill p-ok">COMPLETE</span></td><td>Evidence shows the action happened, so it is marked done and never resent.</td><td>App crashed right after the deploy tap.</td></tr>
+      <tr><td><span class="pill p-bad">PAUSE</span></td><td>State is unknown or sources conflict. A person decides.</td><td>Server cannot confirm the battle state.</td></tr>
+      <tr><td><span class="pill p-info">REROUTE</span></td><td>Plan B, only when the failure provably changed nothing.</td><td>Base expired as troops were sent → search another.</td></tr>
+      <tr><td><span class="pill p-warn">WAIT</span></td><td>Server maintenance or database outage: back off and try again.</td><td>Requests refused during maintenance.</td></tr>
+      <tr><td><span class="pill p-info">RESTART</span></td><td>The game app crashed or froze: restart, then verify the real state.</td><td>Game froze mid-battle.</td></tr>
+      <tr><td><span class="pill p-warn">ROLLBACK</span></td><td>A person asks to undo: compensations run in reverse (refund resources, leave an un-attacked base).</td><td>Arena → Your call → Roll back.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="drills">
+  <h2><small>16 scenarios, all passing</small>Failure drills</h2>
+  <div class="cols">
+    <div class="box"><h3>Connection</h3><ul class="tight">
+      <li>Wi-Fi drops mid-battle → RESUME</li><li>Router restarts during a raid</li><li>Switching Wi-Fi to mobile data → battle ended, result recorded</li><li>Signal lost in a train tunnel → unknown, PAUSE</li></ul></div>
+    <div class="box"><h3>Device</h3><ul class="tight">
+      <li>Phone call kills the app (backend crash after a tap)</li><li>Battery saver closes the app (worker dies before a tap)</li><li>Power cut corrupts the save (conflicting journal)</li><li>Game app crashes after a tap → RESTART, COMPLETE</li><li>Game freezes mid-battle → RESTART, rejoin</li><li>Logged in on another device → unknown</li></ul></div>
+    <div class="box"><h3>Server</h3><ul class="tight">
+      <li>Lag spike (delayed response) → VERIFY</li><li>Server maintenance → WAIT with back-off</li></ul></div>
+    <div class="box"><h3>Game</h3><ul class="tight">
+      <li>Surprise offer pop-up → close it</li><li>Base expires as you attack → REROUTE</li><li>Only poor bases around → keep searching</li><li>Night-time dry spell → lower the target step by step</li></ul></div>
+  </div>
+</section>
+
+<section id="tech">
+  <h2><small>Stack</small>Technology used</h2>
+  <div class="table"><table>
+    <thead><tr><th>Layer</th><th>Technology</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Backend API</td><td>Python 3.11+, FastAPI, Pydantic</td><td>Fast to build, typed requests, automatic API docs at <code>/docs</code>.</td></tr>
+      <tr><td>Database</td><td>SQLite in WAL mode, <code>synchronous=FULL</code>, SQLAlchemy ORM</td><td>Every journal write survives a power cut. Switching to PostgreSQL is a connection-string change.</td></tr>
+      <tr><td>Workers</td><td>asyncio tasks with leases and fencing tokens, plus a watchdog</td><td>A stuck worker is replaced and the old one can never act again.</td></tr>
+      <tr><td>Live updates</td><td>WebSockets, with polling as a fallback</td><td>The dashboard updates after every step.</td></tr>
+      <tr><td>Game</td><td>Our own mock raid simulator, in a separate database, optionally as its own network server</td><td>Real failures (kill the server) without touching any real game.</td></tr>
+      <tr><td>Frontend</td><td>React 18, TypeScript, Vite, Tailwind CSS</td><td>Typed, fast dev server, consistent styling.</td></tr>
+      <tr><td>Workflow builder</td><td>React Flow (@xyflow/react)</td><td>Drag-and-drop node graphs.</td></tr>
+      <tr><td>Art and sound</td><td>Hand-built SVG village, pixel sprites, WebAudio-synthesised sound effects</td><td>No copied game assets; no audio files.</td></tr>
+      <tr><td>Fonts</td><td>Inter (all text), Rubik Wet Paint (titles), JetBrains Mono (codes)</td><td>Readable data, characterful headings.</td></tr>
+      <tr><td>Testing</td><td>pytest (76 tests), Vitest (9 tests), chaos replay suite (16 scenarios)</td><td>Recovery behaviour is proven, not claimed.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="inside">
+  <h2><small>Implementation</small>How it works inside</h2>
+  <h3>The life of one step</h3>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant E as Execution engine
+  participant J as Journal (SQLite WAL)
+  participant G as Game simulator
+  E->>J: 1. Write intent: step STARTED + idempotency key (committed)
+  E->>G: 2. Send the action with that key
+  G-->>E: 3. Reply (may be lost or late)
+  E->>J: 4. COMPLETED
+  E->>G: 5. Observe the game: did the expected result happen?
+  E->>J: 6. VERIFIED + evidence, cursor moves on (one transaction)
+  Note over E,G: Crash anywhere → on restart, reconcile journal vs game before any new action
+</pre>
+  </div>
+  <h3>System parts</h3>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  UI[React dashboard] <-- REST + WebSocket --> API[FastAPI]
+  API --> RUN[Runner: workers, leases, watchdog]
+  RUN --> ENG[Execution engine]
+  ENG --> PROOF[Proof engine: step contracts]
+  ENG --> REC[Reconciliation + recovery rules]
+  REC --> SESS[Session Continuity Manager]
+  ENG --> JDB[(raidos.db journal)]
+  ENG --> SIM[Game simulator]
+  SIM --> SDB[(simulator.db)]
+  API --> SAFE[Failsafe: safe mode, backups]
+</pre>
+  </div>
+  <div class="cols">
+    <div class="box"><h3>Proof-carrying steps</h3><p>Every step has an action, precondition, expected result, verification rule, retry policy, timestamps and evidence. States: PENDING, STARTED, COMPLETED, VERIFIED, FAILED, UNKNOWN. Only VERIFIED counts. <span class="muted">proof_engine.py, execution_engine.py</span></p></div>
+    <div class="box"><h3>Idempotency keys</h3><p>One key per logical action, in the form <code>execution:sequence:node</code>. Retries reuse it, and the game records every key it applied, which is the evidence. <span class="muted">simulator.py</span></p></div>
+    <div class="box"><h3>Reconciliation</h3><p>Intent vs journal vs observed game. Pure decision rules pick one decision and store its reason. <span class="muted">reconciliation_engine.py, recovery_engine.py</span></p></div>
+    <div class="box"><h3>Session Continuity</h3><p>Disconnect → stop acting → save → wait → inspect the real session: ACTIVE (resume), ENDED (record result), UNKNOWN (pause). <span class="muted">session_manager.py</span></p></div>
+    <div class="box"><h3>Leases and fencing</h3><p>A worker holds a lease with a fencing token, checked before every step. If the watchdog replaces a frozen worker, the old token is rejected. <span class="muted">runner.py</span></p></div>
+    <div class="box"><h3>Crash recovery</h3><p>On every backend start, <code>startup_recovery</code> reconciles every unfinished run and checks the journal against its checkpoints before continuing. <span class="muted">execution_engine.py</span></p></div>
+    <div class="box"><h3>Safe mode</h3><p>If the journal cannot be written, no game action is sent. Probes with back-off, then reconcile. Automatic backups and an integrity check. <span class="muted">failsafe.py</span></p></div>
+    <div class="box"><h3>Saga rollback, checkpoints, audit</h3><p>Compensations run once each, in reverse order. A checkpoint is written after every verified raid. Every operator request and automatic safety action goes into the audit log. <span class="muted">operator.py, step_effects.py, audit.py</span></p></div>
+  </div>
+</section>
+
+<section id="qa">
+  <h2><small>Be ready</small>Judges' questions</h2>
+  <div class="qa">
+    <details><summary>Isn't this just a game bot?</summary><p>No. The game is a stand-in for any automation whose actions cannot be safely repeated: payments, orders, robot moves, deployments. The contribution is the recovery layer: never repeat a verified action, never guess about an uncertain one.</p></details>
+    <details><summary>How is this different from retries in UiPath, Zapier or Temporal?</summary><p>Those usually retry a step when it errors, or rely on the remote side being idempotent. RaidOS treats "uncertain" as its own state and checks the real world for evidence before deciding. It works even when the target, like a game, has no idempotency support.</p></details>
+    <details><summary>Why not automate the real Clash of Clans?</summary><p>Real games forbid bots, and we did not want to break any rules. The Real Game page shows how the same logic helps a human player. A vision adapter (screen reading) would plug into the <code>GameAdapter</code> interface.</p></details>
+    <details><summary>What happens if the crash is in the middle of writing to the database?</summary><p>Every journal update is one transaction in SQLite WAL mode with full sync. Either it is on disk or it never happened; there is no half-written step.</p></details>
+    <details><summary>Can two workers ever run the same step?</summary><p>No. Only the worker holding the current lease and fencing token can act; a replaced worker's token is rejected before its next step.</p></details>
+    <details><summary>How do you know it actually works?</summary><p>76 backend tests, 16 deterministic chaos scenarios, and real hard kills: killing the backend mid-battle still finished 10 of 10 raids with 111 of 111 steps verified and 0 repeated actions.</p></details>
+    <details><summary>Would it scale?</summary><p>The design does. In production the journal moves to PostgreSQL (a connection-string change via SQLAlchemy) and the workers to a queue like Redis/BullMQ. The recovery logic stays the same.</p></details>
+    <details><summary>Where is AI used?</summary><p>Be honest: the core is deterministic on purpose, because recovery must be explainable and repeatable. AI fits at the edges, such as reading the game screen (computer vision) to observe state, which is the next step.</p></details>
+  </div>
+</section>
+
+<section id="limits">
+  <h2><small>Say it before they ask</small>Honest limits</h2>
+  <ul class="tight">
+    <li>Runs on our simulator, never a real game. Live battle recovery in a real game depends on the game exposing session state.</li>
+    <li>One live run at a time (one village). Drills use separate practice villages.</li>
+    <li>Workers are in-process; multi-machine needs a queue and PostgreSQL.</li>
+    <li>A started battle cannot be undone, so rollback keeps it on record.</li>
+    <li>No login: it is a local prototype.</li>
+  </ul>
+</section>
+
+<section id="rescue">
+  <h2><small>Stay calm on stage</small>If something breaks</h2>
+  <div class="table"><table>
+    <thead><tr><th>Problem</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Page will not open</td><td>Terminal 2 is not running. Run <code>npm run dev</code> in the frontend folder.</td></tr>
+      <tr><td>Bottom bar says offline</td><td>Terminal 1 is not running. Start the backend command again.</td></tr>
+      <tr><td>"Port 8000 in use"</td><td>An old backend is still running. Close the terminal it runs in (or press Ctrl+C there), then start it again.</td></tr>
+      <tr><td>Drills button is grey</td><td>Drills need an active run. Click <span class="ui">Quick start</span> first.</td></tr>
+      <tr><td>Run is paused and waiting</td><td>That is RaidOS asking you. Go to <span class="ui">Arena</span> → <span class="ui">Your call</span>, or <span class="ui">Recovery</span> for battle questions.</td></tr>
+      <tr><td>No sound</td><td>Click the speaker in the bottom bar, or enter from the boot screen with sound on.</td></tr>
+      <tr><td>Something odd on screen</td><td>Turn it into a story: crash the backend on purpose, restart it, and show that it recovered.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</main>
+<footer><div class="wrap">RaidOS · Verified-State Self-Healing Automation Engine · simulator-based prototype. Code: github.com/sindhu-krish/visionx</div></footer>
