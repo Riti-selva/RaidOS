@@ -11,6 +11,7 @@ import { useToast } from '../context/ToastContext'
 import type { Analytics, DashboardStats, ExecutionSummary, Schedule, SystemHealth, Workflow } from '../types'
 import { Badge, CountUp, Empty, Panel, Progress } from '../components/ui'
 import GameScreen from '../components/GameScreen'
+import { HudFrame } from '../components/art/Hud'
 import { narrate } from '../components/art/Narrator'
 import { PixelDragon, PixelGoblin, PixelKnight } from '../components/art/PixelArt'
 import { FrameDraw, Typewriter } from '../components/art/Motion'
@@ -107,7 +108,7 @@ export default function Dashboard() {
           <div className="relative z-10 grid gap-4 p-6 md:grid-cols-[1fr_auto]">
             <div className="flex flex-col justify-end">
               <p className="font-pixel text-[11px] uppercase tracking-wider text-slate-300">Reliable gaming automation with intelligent crash recovery</p>
-              <h1 className="flicker mt-3 font-display text-[72px] font-black leading-none tracking-tight text-slate-100 [text-shadow:4px_4px_0_#000]">RAIDOS</h1>
+              <h1 className="flicker mt-3 font-brush text-[72px] font-normal leading-none tracking-tight text-slate-100 [text-shadow:4px_4px_0_#000]">RAIDOS</h1>
               <p className="mt-4 max-w-xl font-pixel text-[11px] uppercase leading-relaxed text-slate-300">
                 <Typewriter delay={700} speed={14} text="Build your own raid workflow, watch it play live, and survive crashes, freezes and lost Wi-Fi. After any failure RaidOS checks what really happened in the game, and never repeats a verified action." />
               </p>
@@ -131,7 +132,7 @@ export default function Dashboard() {
         <div className="grid items-center gap-4 p-6 md:grid-cols-[auto_1fr]">
           <div className="hidden md:block"><div className="float-slow"><PixelDragon px={9} /></div></div>
           <div className="relative">
-            <h2 className="mb-3 inline-block font-sans text-[26px] font-bold text-slate-100">Right now</h2>
+            <h2 className="mb-3 inline-block font-brush text-[26px] font-normal text-slate-100">Right now</h2>
             <div className="panel p-5">
               <p className="font-pixel text-[11px] uppercase leading-relaxed text-slate-200"><Typewriter key={story.text} text={story.text} delay={0} speed={9} keepCursor /></p>
               {ex && (
@@ -153,7 +154,7 @@ export default function Dashboard() {
       <Slide n={3} title="Done today" active={2}>
         <div className="grid items-end gap-4 p-6 md:grid-cols-[1fr_auto]">
           <div>
-            <h2 className="font-display text-[34px] font-extrabold leading-snug text-slate-100 [text-shadow:3px_3px_0_#000]"><Typewriter text="Done today" delay={1300} speed={70} /></h2>
+            <h2 className="font-brush text-[34px] font-normal leading-snug text-slate-100 [text-shadow:3px_3px_0_#000]"><Typewriter text="Done today" delay={1300} speed={70} /></h2>
             <p className="mt-3 font-pixel text-[12px] uppercase leading-relaxed text-slate-200">
               {raidsToday} raids finished, {rescuesToday} problems fixed on their own,<br />and not a single action done twice
             </p>
@@ -207,7 +208,7 @@ export default function Dashboard() {
           )}
         </Panel>
         <div className="space-y-3 xl:col-span-2">
-          <div className="border border-ink-600 bg-black p-1">{stats && <GameScreen sim={live?.simulator ?? stats.simulator} />}</div>
+          <HudFrame label="VILLAGE CAM" right={isActive ? "LIVE" : "IDLE"}>{stats && <GameScreen sim={live?.simulator ?? stats.simulator} />}</HudFrame>
           <div className="grid grid-cols-4 gap-2 font-pixel text-[11px] uppercase">
             {stats && ([['Gold', stats.simulator.resources.gold], ['Elixir', stats.simulator.resources.elixir], ['Dark', stats.simulator.resources.dark_elixir], ['Gems', stats.simulator.resources.gems]] as const).map(([k, v]) => (
               <div key={k} className="border border-ink-700 bg-black/40 px-2 py-1.5 text-center"><div className="text-slate-500">{k}</div><div className="text-slate-100">{compactNumber(v)}</div></div>

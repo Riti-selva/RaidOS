@@ -14,6 +14,8 @@ import { CelebrationLayer } from './art/Effects'
 import SkyWorld from './art/SkyWorld'
 import VictoryBanner from './art/VictoryBanner'
 import { PixelSquares } from './art/PixelArt'
+import { inkTitleStyle } from './art/Hud'
+import BootGate from './BootGate'
 import { FrameDraw, Typewriter } from './art/Motion'
 import { sfx } from '../utils/sfx'
 import { timeOf } from '../utils/format'
@@ -135,12 +137,14 @@ export default function Layout() {
   return (
     <div className="relative flex h-full flex-col overflow-hidden">
       <SkyWorld />
+      <BootGate />
+      <div aria-hidden className="crt-soft pointer-events-none fixed inset-0 z-[60]" />
 
       {/* ---------- two-line pixel title (like the reference header) ---------- */}
       <header className="relative z-10 flex shrink-0 items-start justify-between px-6 pt-4">
         <PixelSquares />
-        <Link to="/" className="flex flex-col items-center text-center">
-          <span className="flicker font-display text-[40px] font-black uppercase leading-none tracking-[.06em] text-slate-100 [text-shadow:3px_3px_0_#000]">RaidOS</span>
+        <Link to="/" className="relative flex flex-col items-center text-center">
+          <span className="ink-shake inline-block [filter:drop-shadow(3px_3px_0_#000)]"><span className="ink-title font-brush text-[44px] font-normal uppercase leading-none tracking-[.04em]" style={inkTitleStyle()}>RaidOS</span></span>
           <span className="mt-1.5 font-display text-[22px] font-extrabold lowercase leading-none tracking-wide text-[#E8301F] [text-shadow:2px_2px_0_#000]"><Typewriter text="self-healing raid automation" delay={400} speed={45} /></span>
         </Link>
         <PixelSquares flip />

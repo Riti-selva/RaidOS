@@ -22,7 +22,7 @@ export default class CrashGuard extends Component<{ children: ReactNode }, State
       <div className="grid h-full place-items-center bg-ink-950 p-6">
         <div className="panel flex max-w-xl flex-col items-center gap-4 p-8 text-center">
           <PixelKnight px={6} />
-          <h1 className="font-display text-[26px] font-extrabold text-slate-100">The dashboard crashed</h1>
+          <h1 className="font-brush text-[26px] font-normal text-slate-100">The dashboard crashed</h1>
           <p className="text-[14.5px] text-slate-300">
             Your raids are fine: the RaidOS engine runs separately and keeps going. Every step is in the journal,
             so the live view can be rebuilt from the saved records.

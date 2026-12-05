@@ -34,7 +34,11 @@ export default function SimulatorPanel({ sim, controls = true, onChange }: {
       </div>
 
       {/* illustrated game screen */}
-      <div className="relative m-3 overflow-hidden rounded-lg border border-ink-600 bg-black p-1.5">
+      <div className="hud m-3 mt-4 border border-ink-600 bg-black p-1.5">
+        <span className="hud-cross -left-[6px] -top-[6px]" /><span className="hud-cross -right-[6px] -top-[6px]" />
+        <span className="hud-cross -bottom-[6px] -left-[6px]" /><span className="hud-cross -bottom-[6px] -right-[6px]" />
+        <span className="hud-tag -top-[8px] left-4">[ GAME FEED ]</span>
+        <span className="hud-tag -top-[8px] right-4"><span className="rec-dot" />{sim.network_up ? 'LIVE' : 'NO SIGNAL'}</span>
         <GameScreen sim={sim} />
         <div className="flex items-center justify-between px-1.5 pb-0.5 pt-1.5">
           <Badge value={screen} />

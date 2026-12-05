@@ -129,7 +129,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-[30px] font-extrabold leading-tight text-slate-100 [text-shadow:2px_2px_0_#000]">{title}</h1>
+        <h1 className="font-brush text-[30px] font-normal leading-tight text-slate-100 [text-shadow:2px_2px_0_#000]">{title}</h1>
         {subtitle && <p className="mt-2 max-w-3xl text-[14px] text-slate-400">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

@@ -61,7 +61,7 @@ export default function Shield() {
           <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-black uppercase ${st.bg} ${st.text}`}>
             <span className={`h-2 w-2 animate-pulse rounded-full ${st.dot}`} />{st.label}
           </span>
-          <h1 className="mt-2 font-display text-[34px] leading-tight text-slate-100">
+          <h1 className="mt-2 font-brush text-[34px] leading-tight text-slate-100">
             {overall === 'ok' ? 'Every part of RaidOS is protected' : overall === 'degraded' ? 'Something needs attention' : 'A failsafe has taken over'}
           </h1>
           <p className="mt-1 max-w-2xl text-[14px] font-semibold text-slate-400">

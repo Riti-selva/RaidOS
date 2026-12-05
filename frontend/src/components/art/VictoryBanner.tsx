@@ -46,7 +46,7 @@ export default function VictoryBanner({ live }: { live: ExecutionDetail | null }
         </svg>
         <div className="panel banner-in flex w-[460px] flex-col items-center px-8 pb-6 pt-4 text-center">
           <div className="-mt-20"><Mascot mood="celebrate" size={120} /></div>
-          <div className="relative mt-2 font-display text-[48px] font-black leading-none text-slate-100 [text-shadow:4px_4px_0_#E8301F]">
+          <div className="relative mt-2 font-brush text-[48px] font-normal leading-none text-slate-100 [text-shadow:4px_4px_0_#E8301F]">
             VICTORY!
           </div>
           <div className="mt-4 flex items-end gap-2">

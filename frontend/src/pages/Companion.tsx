@@ -75,7 +75,7 @@ export default function Companion() {
           </div>
           <div className="min-w-[260px] flex-1">
             <span className="rounded-full bg-sky-900 px-3 py-1 text-[12px] font-black uppercase text-sky-300">📱 Real game companion</span>
-            <h1 className="mt-2 font-display text-[34px] leading-tight text-slate-100">You play the real game. I keep the journal.</h1>
+            <h1 className="mt-2 font-brush text-[34px] leading-tight text-slate-100">You play the real game. I keep the journal.</h1>
             <p className="mt-1 max-w-2xl text-[14px] font-semibold text-slate-400">
               Real games like Clash of Clans don't allow bots, so RaidOS never taps for you. Instead, log each step with one tap.
               If your Wi-Fi drops, the app closes or you're not sure what happened, I check the journal and the clock and tell

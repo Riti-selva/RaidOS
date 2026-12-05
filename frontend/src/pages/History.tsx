@@ -34,7 +34,7 @@ export default function History() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-[26px] font-semibold text-slate-100">Reports</h1>
+          <h1 className="font-brush text-[26px] font-normal text-slate-100">Reports</h1>
           <p className="text-sm text-slate-500">Every run, pinned to the workflow version it used, with proof for every step.</p>
         </div>
         <button className="btn-ghost" onClick={load}><RefreshCw size={14} /> Refresh</button>
